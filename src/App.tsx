@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import aquaSlashLogo from "./assets/aqua-slash-logo.png";
 import { AdminProvider, useAdmin } from "./context/AdminContext";
 import { AdminTopBar } from "./components/admin/AdminTopBar";
 import { AdminLoginModal } from "./components/admin/AdminLoginModal";
@@ -353,9 +354,13 @@ function MainComicStoryApp() {
           {/* Top Row: Logo & Title (Left) + Sound & Lock Controls (Right) */}
           <div className="flex items-center justify-between gap-2">
             {/* Branding: AQUA SLASH – SWIM BOOK */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-              <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border-2 sm:border-3 border-black bg-white shadow-[2px_2px_0_#000] text-base sm:text-xl">
-                🏊
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border-2 sm:border-3 border-black bg-white shadow-[2px_2px_0_#000] p-0.5">
+                <img
+                  src={aquaSlashLogo}
+                  alt="Aqua Slash Swim Book Logo"
+                  className="h-full w-full object-contain"
+                />
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">

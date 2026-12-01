@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../lib/api';
 import { cn } from '../utils/cn';
+import aquaSlashLogo from '../assets/aqua-slash-logo.png';
 import {
   getSavedAccounts,
   removeSavedAccount,
@@ -449,8 +450,13 @@ export function AuthGate({
       <div className="w-full max-w-md rounded-[32px] border border-sky-100 bg-white/95 p-6 shadow-[0_24px_80px_rgba(14,116,144,0.18)] backdrop-blur-md sm:p-8">
         {/* Header / Brand */}
         <div className="mb-6 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 px-3 py-1 text-xs font-black uppercase tracking-[0.25em] text-sky-600">
-            <span className="text-base">🏊</span> Aqua Slash
+          <div className="inline-flex items-center gap-2 rounded-full bg-sky-50 border border-sky-100 px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.2em] text-sky-700 shadow-xs">
+            <img
+              src={aquaSlashLogo}
+              alt="Aqua Slash Swim Book"
+              className="h-6 w-6 rounded-full bg-white object-contain p-0.5 shadow-xs"
+            />
+            <span>Aqua Slash Swim Book</span>
           </div>
           <h1 className="mt-3 font-display text-3xl font-black text-[#06214a] sm:text-4xl">
             {mode === 'quick-login' && 'Welcome Back!'}
