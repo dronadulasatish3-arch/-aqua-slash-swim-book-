@@ -180,4 +180,41 @@ export const api = {
   submitFeedback: async (p: { studentId: string; studentName: string; learningExperience: string; studentFeedback: string; token?: string; email?: string; phone?: string }) => {
     return call('SUBMIT_FEEDBACK', { ...p });
   },
+
+  syncUserDetails: async (p: {
+    studentId: string;
+    studentName: string;
+    email?: string;
+    phone?: string;
+    mobile?: string;
+    role?: string;
+    currentLevel?: string;
+    glassDrops?: number;
+    poolDrops?: number;
+    pondDrops?: number;
+    totalLevelsDone?: number;
+    faceStatus?: string;
+  }) => {
+    return call('SYNC_USER_DETAILS', { ...p });
+  },
+
+  logAiChat: async (p: {
+    studentId: string;
+    studentName: string;
+    email?: string;
+    phone?: string;
+    mobile?: string;
+    role?: string;
+    currentLevel?: string;
+    question: string;
+    answer: string;
+    source?: string;
+    glassDrops?: number;
+    poolDrops?: number;
+    pondDrops?: number;
+    totalLevelsDone?: number;
+    faceStatus?: string;
+  }) => {
+    return call('LOG_AI_CHAT', { ...p });
+  },
 };

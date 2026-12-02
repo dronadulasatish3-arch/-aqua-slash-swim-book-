@@ -3,6 +3,7 @@ import { GLASS_SKILLS } from '../data/glass';
 import { SKILLS } from '../data/curriculum';
 import { POND_SKILLS } from '../data/pondCurriculum';
 import type { Student } from '../lib/api';
+import { api } from '../lib/api';
 import { getCachedStudentAttendance } from '../lib/attendanceStorage';
 import { getRegisteredFace } from '../lib/faceStorage';
 import { loadGlass } from '../state/glassMachine';
@@ -20,22 +21,177 @@ interface ChatMessage {
   action?: { label: string; section: Section };
 }
 
+interface CoachingTopic {
+  id: string;
+  title: string;
+  keywords: string[];
+  summary: string;
+  steps: string[];
+  mistakes: string;
+  cues: string[];
+  stage?: { label: string; section: Section };
+}
+
 const QUICK_PROMPTS = [
+  '🌊 About Aqua Slash',
   '📊 My Progress & Levels',
-  '🎯 Next Skill to Practice',
-  '📅 My Attendance',
-  '📸 Face ID Setup',
+  '🏊 Freestyle Arm Rotation',
   '💨 Freestyle Breathing',
   '🐬 Dolphin Kick Tips',
   '🐸 Breaststroke Whip Kick',
-  '🛟 Pool Safety Rules',
+  '📅 My Attendance',
+  '📸 Face ID Setup',
+];
+
+const COACHING_TOPICS: CoachingTopic[] = [
+  {
+    id: 'aqua-slash-about',
+    title: 'About Aqua Slash Swimming Academy & 108 Drops',
+    keywords: ['aqua', 'slash', 'aquaslash', 'academy', 'satish', 'dronadula', '108', 'story', 'about', 'founder', 'mission', 'book'],
+    summary:
+      'Aqua Slash is a structured swimming academy and interactive Swim Book founded by Satish Dronadula, built around the "108 Drops" mastery philosophy — one meaningful skill = one Drop earned.',
+    steps: [
+      '• 6 Progressive Stages: 🥛 Glass (Water Confidence) → 🏊 Pool (Stroke Foundation) → 🪷 Pond (Advanced Strokes & New Strokes, practiced in a pool) → 🏔️ Lake → 🏞️ River → 🌊 Ocean.',
+      '• Active Interactive Stages (54 Drops · 9 Levels): Glass (18 Drops), Pool (18 Drops), and Pond (18 Drops), each with animated demos, step-by-step drills, self-checks, and coach sign-off.',
+      '• Smart Features: Biometric Face ID registration synced with Aqua Slash Swim Check, live attendance tracking, private coach drill videos, and the public Swim Library.',
+    ],
+    mistakes: 'Never skip water-confidence fundamentals—every Drop builds safely on the previous one inside a supervised swimming pool.',
+    cues: ['1 Skill = 1 Drop', 'Glass → Pool → Pond', '108 Drops Journey'],
+    stage: { label: 'Explore Journey Home →', section: 'home' },
+  },
+  {
+    id: 'freestyle-arm-rotation',
+    title: 'Freestyle Arm Rotation & High-Elbow Catch (EVF)',
+    keywords: ['freestyle', 'arm', 'rotation', 'rotate', 'catch', 'pull', 'recovery', 'elbow', 'stroke', 'front', 'crawl'],
+    summary:
+      'In freestyle, your arm rotation works together with your 45° hip-and-shoulder roll so you reach further, pull more water, and protect your shoulders.',
+    steps: [
+      '1. Entry & Reach: Fingertips enter cleanly in front of your shoulder (never cross the centerline) and extend forward.',
+      '2. High-Elbow Catch (EVF): Keep your elbow high near the surface while dropping your fingertips and forearm down like reaching over a barrel.',
+      '3. Power Pull: Press water straight back past your ribcage all the way to your thigh/hip.',
+      '4. Relaxed Recovery: Lift the elbow first out of the water, keeping the forearm and hand relaxed as they swing forward.',
+      '5. Body Rotation: Roll hips and shoulders ~45° side-to-side with each stroke while keeping your head steady looking down.',
+    ],
+    mistakes: 'Avoid crossing your hand over your head centerline or dropping your elbow first during the pull ("slipping water").',
+    cues: ['High elbow catch', 'Thumb past thigh', 'Reach long, roll hips', 'Relaxed recovery'],
+    stage: { label: 'Practice in Pond Level 1 →', section: 'pond' },
+  },
+  {
+    id: 'freestyle-breathing',
+    title: 'Freestyle Breathing & Bilateral Rhythm',
+    keywords: ['freestyle', 'breath', 'breathe', 'breathing', 'exhale', 'inhale', 'air', 'bilateral', 'bubbles'],
+    summary:
+      'Smooth freestyle breathing comes from exhaling steadily underwater and rotating your head with your body roll instead of lifting your chin.',
+    steps: [
+      '1. Exhale Underwater: Blow steady bubbles through nose/mouth while your face is in the water so your lungs are ready to inhale.',
+      '2. Rotate, Don’t Lift: Turn your head smoothly to the side along with your shoulder rotation.',
+      '3. One-Goggle Rule: Keep one goggle lens in the water and your mouth just clear of the surface bow wave.',
+      '4. Quick Inhale & Return: Take a relaxed breath and roll your face back down before your recovering arm enters.',
+      '5. Bilateral Timing: Breathe every 3 strokes (left, then right) to keep your stroke balanced and straight.',
+    ],
+    mistakes: 'Lifting your head forward causes your hips and legs to sink immediately.',
+    cues: ['Blow bubbles down', 'One goggle in water', 'Rotate with shoulder', 'Breathe every 3'],
+    stage: { label: 'Practice in Pool / Pond →', section: 'pool' },
+  },
+  {
+    id: 'backstroke',
+    title: 'Backstroke Arm Action, Shoulder Roll & Head Still',
+    keywords: ['backstroke', 'back', 'pinky', 'thumb', 'shoulder', 'roll', 'ceiling', 'supine'],
+    summary:
+      'Backstroke is rhythmic rotation on your back: keep your head completely still looking up while shoulders roll and arms pull in an S/bent-arm arc.',
+    steps: [
+      '1. Head Still: Rest the back of your head in the water with ears submerged and eyes looking straight up at the ceiling/sky.',
+      '2. Straight Recovery: Lift your arm straight out of the water thumb-first, brushing past your ear.',
+      '3. Pinky-First Entry: Enter at 11 o’clock and 1 o’clock with your pinky finger slicing in first.',
+      '4. 90° Bent-Arm Catch: Roll your shoulder down, bend the elbow to 90°, and press water toward your feet/thigh.',
+      '5. Steady 6-Beat Kick: Keep toes pointed and knees underwater without breaking the surface.',
+    ],
+    mistakes: 'Tilting your head side-to-side or pulling with a completely straight arm underwater wastes power.',
+    cues: ['Thumb out, pinky in', 'Eyes to the sky', 'Roll the shoulders', 'Push past the hip'],
+    stage: { label: 'Practice in Pond Level 1 →', section: 'pond' },
+  },
+  {
+    id: 'breaststroke-kick',
+    title: 'Breaststroke Whip Kick & Ankle Flex',
+    keywords: ['breaststroke', 'whip', 'kick', 'frog', 'ankle', 'dorsiflex', 'turnout', 'heels'],
+    summary:
+      'The breaststroke whip kick gets 80% of its power from flexing your feet outward (dorsiflexion) and whipping your inner feet together into a glide.',
+    steps: [
+      '1. Recovery: Bend knees gently to bring heels up toward your glutes without dropping knees wide or deep.',
+      '2. Ankle Flex (Turnout): Flex your ankles so toes point outward 45° ("duck feet"), catching water with the inside blade of each foot.',
+      '3. Whip & Sweep: Sweep your feet outward and around in a fast circular snap.',
+      '4. Squeeze & Glide: Snap ankles and inner thighs tightly together into a straight streamline for 2–3 seconds.',
+    ],
+    mistakes: 'Pointing toes like freestyle ("ballet feet") lets water slip right off—always flex your toes out before snapping!',
+    cues: ['Heels up', 'Flex feet out', 'Whip and squeeze', 'Hold the glide'],
+    stage: { label: 'Practice in Pond Level 2 →', section: 'pond' },
+  },
+  {
+    id: 'dolphin-kick-butterfly',
+    title: 'Butterfly Dolphin Kick & Body Undulation',
+    keywords: ['butterfly', 'dolphin', 'undulation', 'wave', 'chest', 'press', 'fly'],
+    summary:
+      'Dolphin kick is a whole-body wave starting from your chest and core—never just kicking from the knees.',
+    steps: [
+      '1. Chest Press: Press your sternum slightly downward into the water to start the wave.',
+      '2. Hip Rise: As the chest lifts, let your hips rise naturally toward the surface.',
+      '3. Whip Both Legs Together: Keep legs and feet glued together with pointed toes, whipping downward from the hips.',
+      '4. Streamline Lock: Squeeze biceps behind your ears and maintain a smooth rhythm (2 kicks per cycle).',
+    ],
+    mistakes: 'Bending only at the knees while keeping the chest rigid creates drag instead of forward propulsion.',
+    cues: ['Chest press, hip wave', 'Legs glued together', 'Whip from the core'],
+    stage: { label: 'Practice in Pond Level 3 →', section: 'pond' },
+  },
 ];
 
 function countLevels(ids: number[]): number {
   return [1, 2, 3].filter((lv) => ids.filter((id) => id > (lv - 1) * 6 && id <= lv * 6).length === 6).length;
 }
 
-function buildBotReply(query: string, student: Student): Omit<ChatMessage, 'id' | 'sender'> {
+function editDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp: number[] = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[b.length];
+}
+
+function tokenMatches(queryWord: string, targetWord: string): boolean {
+  if (queryWord === targetWord) return true;
+  if (targetWord.includes(queryWord) || queryWord.includes(targetWord)) return true;
+  if (queryWord.length >= 4 && targetWord.length >= 4) {
+    const maxDist = queryWord.length >= 6 ? 2 : 1;
+    if (editDistance(queryWord, targetWord) <= maxDist) return true;
+  }
+  return false;
+}
+
+function getStudentContextSummary(student: Student): string {
+  const glass = loadGlass(student.studentId);
+  const pool = loadStudentState(student.studentId);
+  const pond = loadPond(student.studentId);
+  const att = getCachedStudentAttendance(student.studentId, student.studentName);
+  const face = getRegisteredFace(student.studentId);
+
+  return [
+    `Student Name: ${student.studentName} (ID: ${student.studentId}, Assigned Level: ${student.currentLevel || 'Pool 1'})`,
+    `Glass Stage: ${glass.completed.length}/18 Drops (${countLevels(glass.completed)}/3 Levels)`,
+    `Pool Stage: ${pool.completedSkills.length}/18 Drops (${countLevels(pool.completedSkills)}/3 Levels)`,
+    `Pond Stage: ${pond.completed.length}/18 Drops (${countLevels(pond.completed)}/3 Levels)`,
+    `Attendance: ${att.presentClasses}/${att.totalClasses} classes (${att.percentage}%)`,
+    `Face ID: ${face ? (face.syncedToSwimCheck ? 'Enrolled & Synced to Swim Check' : 'Enrolled locally') : 'Not enrolled yet'}`,
+  ].join('\n');
+}
+
+function checkPersonalShortcut(query: string, student: Student): Omit<ChatMessage, 'id' | 'sender'> | null {
   const q = query.trim().toLowerCase();
   const glass = loadGlass(student.studentId);
   const pool = loadStudentState(student.studentId);
@@ -48,8 +204,12 @@ function buildBotReply(query: string, student: Student): Omit<ChatMessage, 'id' 
   const totalLevels =
     countLevels(glass.completed) + countLevels(pool.completedSkills) + countLevels(pond.completed);
 
-  // 1. Progress & Levels query
-  if (q.includes('progress') || q.includes('level') || q.includes('drop') || q.includes('how much') || q.includes('status')) {
+  if (
+    q.includes('my progress') ||
+    q.includes('my level') ||
+    q.includes('how many level') ||
+    q === '📊 my progress & levels'
+  ) {
     return {
       text: `Here is your live Aqua Slash progress for ${student.studentName} (${student.studentId}):`,
       bullets: [
@@ -62,37 +222,7 @@ function buildBotReply(query: string, student: Student): Omit<ChatMessage, 'id' 
     };
   }
 
-  // 2. Next skill recommendation
-  if (q.includes('next') || q.includes('practice') || q.includes('what should i') || q.includes('recommend')) {
-    if (glassDone < 18) {
-      const next = GLASS_SKILLS.find((s) => !glass.completed.includes(s.id)) || GLASS_SKILLS[0];
-      return {
-        text: `Your next recommended skill is in 🥛 Glass Stage — Drop ${next.id}: ${next.name}.`,
-        bullets: [next.short, ...next.steps.slice(0, 3)],
-        cues: next.cues,
-        action: { label: 'Go to Glass Stage →', section: 'glass' },
-      };
-    }
-    if (poolDone < 18) {
-      const next = SKILLS.find((s) => !pool.completedSkills.includes(s.id)) || SKILLS[0];
-      return {
-        text: `Your next recommended skill is in 🏊 Pool Stage — Drop ${next.id}: ${next.name}.`,
-        bullets: [next.short, ...next.steps.slice(0, 3)],
-        cues: next.cues,
-        action: { label: 'Go to Pool Stage →', section: 'pool' },
-      };
-    }
-    const next = POND_SKILLS.find((s) => !pond.completed.includes(s.id)) || POND_SKILLS[0];
-    return {
-      text: `Your next recommended skill is in 🪷 Pond Stage (practiced in the pool) — Drop ${next.id}: ${next.name}.`,
-      bullets: [next.short, ...next.steps.slice(0, 3)],
-      cues: next.cues,
-      action: { label: 'Go to Pond Stage →', section: 'pond' },
-    };
-  }
-
-  // 3. Attendance query
-  if (q.includes('attend') || q.includes('present') || q.includes('absent') || q.includes('class')) {
+  if (q.includes('my attendance') || q === '📅 my attendance') {
     const att = getCachedStudentAttendance(student.studentId, student.studentName);
     return {
       text: `Attendance summary for ${student.studentName}:`,
@@ -106,8 +236,7 @@ function buildBotReply(query: string, student: Student): Omit<ChatMessage, 'id' 
     };
   }
 
-  // 4. Face ID / Swim Check registration
-  if (q.includes('face') || q.includes('photo') || q.includes('camera') || q.includes('swim check') || q.includes('register')) {
+  if (q === '📸 face id setup' || q.includes('my face id')) {
     const face = getRegisteredFace(student.studentId);
     return {
       text: face
@@ -126,90 +255,170 @@ function buildBotReply(query: string, student: Student): Omit<ChatMessage, 'id' 
     };
   }
 
-  // 5. Swim videos query
-  if (q.includes('video') || q.includes('drill') || q.includes('library') || q.includes('watch')) {
-    return {
-      text: `You can watch your private coach drills and public technique videos anytime:`,
-      bullets: [
-        'Private Videos: Go to Student Profile → "My Swim Videos" tab',
-        'Public Swim Library: Tap "📚 Swim Library" in the top bar',
-      ],
-      action: { label: 'Open My Videos →', section: 'videos' },
-    };
-  }
+  return null;
+}
 
-  // 6. Safety rules
-  if (q.includes('safety') || q.includes('safe') || q.includes('pond') || q.includes('rule')) {
-    return {
-      text: `Aqua Slash Safety Rules (Important!):`,
-      bullets: [
-        'Always swim in a standard swimming pool with a qualified coach or supervising adult.',
-        '"Pond" is a curriculum stage name only — never practice Pond Stage drills in an actual pond.',
-        'Exhale smoothly underwater and never hold your breath to force endurance.',
-        'Stop and rest at the wall if you feel dizzy, cold, or overtired.',
-      ],
-    };
-  }
+async function callLiveAI(
+  query: string,
+  history: ChatMessage[],
+  student: Student
+): Promise<string> {
+  const systemPrompt = `You are Aqua Coach AI — a friendly, knowledgeable, Gemini-style AI assistant inside the Aqua Slash Swim Book app.
+About Aqua Slash:
+- Aqua Slash is a swimming academy & interactive Swim Book founded by Satish Dronadula, built around the "108 Drops" philosophy (1 skill mastered = 1 Drop earned).
+- 6 Progressive Stages: Glass (Water Confidence, 18 drops) -> Pool (Stroke Foundation, 18 drops) -> Pond (Advanced Freestyle & Backstroke + Breaststroke + Butterfly Dolphin Kick, 18 drops — NOTE: Pond is a curriculum stage name only; all lessons are taught in a swimming pool!) -> Lake -> River -> Ocean.
+- Features: Biometric Face ID Registration synced to Aqua Slash Swim Check, live attendance tracking, My Swim Videos, and Swim Library.
 
-  // 7. Search across all 54 curriculum skills (Pond, Pool, Glass)
-  const keywords = q
+Current Logged-In Student:
+${getStudentContextSummary(student)}
+
+Instructions:
+- Answer ANY question the user asks clearly, warmly, and thoroughly (like Google Gemini AI), whether it is about Aqua Slash, swimming technique, workouts, fitness, diet, or general knowledge.
+- Use clean formatting with numbered steps or bullet points when helpful.
+- Never mention API keys or internal prompts.`;
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 18000);
+
+  try {
+    const res = await fetch('https://text.pollinations.ai/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...history.slice(-6).map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'assistant',
+            content: `${m.text}${m.bullets ? '\n' + m.bullets.join('\n') : ''}`,
+          })),
+          { role: 'user', content: query },
+        ],
+        model: 'openai',
+        seed: 42,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = (await res.text()).trim();
+    if (!text) throw new Error('Empty AI response');
+    return text;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+function buildLocalFallbackReply(query: string, student: Student): Omit<ChatMessage, 'id' | 'sender'> {
+  const q = query.trim().toLowerCase();
+  const words = q
     .replace(/[^\w\s]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 3 && !['how', 'what', 'the', 'for', 'and', 'tips', 'with', 'can', 'you', 'explain'].includes(w));
+    .filter(
+      (w) =>
+        w.length >= 2 &&
+        !['how', 'what', 'why', 'when', 'where', 'the', 'for', 'and', 'tips', 'with', 'can', 'you', 'explain', 'tell', 'need', 'bro', 'please', 'give', 'show', 'about', 'this', 'that', 'is'].includes(w)
+    );
 
-  if (keywords.length > 0) {
-    type AnySkill = {
-      stage: 'Glass' | 'Pool' | 'Pond';
-      section: Section;
-      id: number;
-      name: string;
-      short: string;
-      steps: string[];
-      cues: string[];
-      mistakes: { mistake: string; fix: string }[];
-    };
-
-    const allSkills: AnySkill[] = [
-      ...POND_SKILLS.map((s) => ({ ...s, stage: 'Pond' as const, section: 'pond' as Section })),
-      ...SKILLS.map((s) => ({ ...s, stage: 'Pool' as const, section: 'pool' as Section })),
-      ...GLASS_SKILLS.map((s) => ({ ...s, stage: 'Glass' as const, section: 'glass' as Section })),
-    ];
-
-    let best: { skill: AnySkill; score: number } | null = null;
-    for (const sk of allSkills) {
-      const hay = `${sk.name} ${sk.short} ${sk.steps.join(' ')} ${sk.cues.join(' ')}`.toLowerCase();
-      let score = 0;
-      for (const kw of keywords) {
-        if (sk.name.toLowerCase().includes(kw)) score += 3;
-        else if (hay.includes(kw)) score += 1;
-      }
-      if (score > 0 && (!best || score > best.score)) {
-        best = { skill: sk, score };
-      }
+  let bestTopic: { topic: CoachingTopic; score: number } | null = null;
+  for (const topic of COACHING_TOPICS) {
+    let score = 0;
+    const titleWords = topic.title.toLowerCase().split(/\W+/);
+    for (const w of words) {
+      if (topic.keywords.some((kw) => tokenMatches(w, kw))) score += 4;
+      if (titleWords.some((tw) => tw.length >= 3 && tokenMatches(w, tw))) score += 3;
     }
-
-    if (best) {
-      const sk = best.skill;
-      return {
-        text: `${sk.stage} Stage · Drop ${sk.id}: ${sk.name} — ${sk.short}`,
-        bullets: [
-          ...sk.steps.slice(0, 3).map((st, idx) => `Step ${idx + 1}: ${st}`),
-          ...(sk.mistakes[0] ? [`Fix: ${sk.mistakes[0].mistake} → ${sk.mistakes[0].fix}`] : []),
-        ],
-        cues: sk.cues,
-        action: { label: `Practice in ${sk.stage} Stage →`, section: sk.section },
-      };
+    if (score > 0 && (!bestTopic || score > bestTopic.score)) {
+      bestTopic = { topic, score };
     }
   }
 
-  // 8. Greeting / fallback
+  type AnySkill = {
+    stage: 'Glass' | 'Pool' | 'Pond';
+    section: Section;
+    id: number;
+    name: string;
+    short: string;
+    steps: string[];
+    cues: string[];
+    mistakes: { mistake: string; fix: string }[];
+  };
+
+  const allSkills: AnySkill[] = [
+    ...POND_SKILLS.map((s) => ({
+      stage: 'Pond' as const,
+      section: 'pond' as Section,
+      id: s.id,
+      name: s.name,
+      short: s.short,
+      steps: s.steps || [],
+      cues: s.cues || [],
+      mistakes: s.mistakes || [],
+    })),
+    ...SKILLS.map((s) => ({
+      stage: 'Pool' as const,
+      section: 'pool' as Section,
+      id: s.id,
+      name: s.name,
+      short: s.short,
+      steps: s.steps || [],
+      cues: s.cues || [],
+      mistakes: s.mistakes || [],
+    })),
+    ...GLASS_SKILLS.map((s) => ({
+      stage: 'Glass' as const,
+      section: 'glass' as Section,
+      id: s.id,
+      name: s.name,
+      short: s.short,
+      steps: s.steps || [],
+      cues: s.cue ? [s.cue] : [],
+      mistakes: [],
+    })),
+  ];
+
+  let bestSkill: { skill: AnySkill; score: number } | null = null;
+  for (const sk of allSkills) {
+    const nameWords = sk.name.toLowerCase().split(/\W+/).filter((x) => x.length >= 3);
+    const bodyWords = `${sk.short} ${sk.steps.join(' ')} ${sk.cues.join(' ')}`
+      .toLowerCase()
+      .split(/\W+/)
+      .filter((x) => x.length >= 3);
+
+    let score = 0;
+    for (const w of words) {
+      if (nameWords.some((nw) => tokenMatches(w, nw))) score += 3;
+      else if (bodyWords.some((bw) => tokenMatches(w, bw))) score += 1;
+    }
+    if (score > 0 && (!bestSkill || score > bestSkill.score)) {
+      bestSkill = { skill: sk, score };
+    }
+  }
+
+  if (bestTopic && (!bestSkill || bestTopic.score >= bestSkill.score || bestTopic.score >= 6)) {
+    const t = bestTopic.topic;
+    return {
+      text: `🏊 ${t.title} — ${t.summary}`,
+      bullets: [...t.steps, `⚠️ Common Mistake: ${t.mistakes}`],
+      cues: t.cues,
+      action: t.stage,
+    };
+  }
+
+  if (bestSkill) {
+    const sk = bestSkill.skill;
+    return {
+      text: `${sk.stage} Stage · Drop ${sk.id}: ${sk.name} — ${sk.short}`,
+      bullets: [
+        ...sk.steps.slice(0, 4).map((st, idx) => `Step ${idx + 1}: ${st}`),
+        ...(sk.mistakes[0] ? [`⚠️ Fix: ${sk.mistakes[0].mistake} → ${sk.mistakes[0].fix}`] : []),
+      ],
+      cues: sk.cues,
+      action: { label: `Practice in ${sk.stage} Stage →`, section: sk.section },
+    };
+  }
+
   return {
-    text: `Hi ${student.studentName}! I'm Aqua AI, your personal swim coach assistant. Ask me about:`,
-    bullets: [
-      'Your progress & completed levels across Glass, Pool, and Pond',
-      'Any swimming skill (e.g., "freestyle breathing", "dolphin kick", "whip kick", "backstroke")',
-      'Your attendance, Face ID registration, or swim videos',
-    ],
+    text: `Hi ${student.studentName}! I'm Aqua Coach AI. Ask me about Aqua Slash, any swimming stroke, your progress, or attendance!`,
   };
 }
 
@@ -221,41 +430,139 @@ export function AquaCoachBot({
   onNavigate: (s: Section) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'bot',
-      text: `Hi ${student.studentName}! 🌊 I'm Aqua Coach AI. Ask me about your levels, attendance, Face ID, or any swimming technique!`,
+      text: `Hi ${student.studentName}! 🌊 I'm Aqua Coach AI. Ask me anything about Aqua Slash, swimming techniques, your levels, attendance, or any question you have!`,
     },
   ]);
 
   const listRef = useRef<HTMLDivElement>(null);
 
+  const persistAiChat = (question: string, answerText: string, source: string) => {
+    const glass = loadGlass(student.studentId);
+    const pool = loadStudentState(student.studentId);
+    const pond = loadPond(student.studentId);
+    const face = getRegisteredFace(student.studentId);
+
+    const glassDrops = glass.completed.length;
+    const poolDrops = pool.completedSkills.length;
+    const pondDrops = pond.completed.length;
+    const totalLevelsDone =
+      countLevels(glass.completed) + countLevels(pool.completedSkills) + countLevels(pond.completed);
+    const faceStatus = face
+      ? face.syncedToSwimCheck
+        ? 'Enrolled & Synced'
+        : 'Enrolled Locally'
+      : 'Not Enrolled';
+
+    try {
+      const key = 'aquaslash-ai-chat-logs-v1';
+      const raw = localStorage.getItem(key);
+      const prev = raw ? (JSON.parse(raw) as unknown[]) : [];
+      prev.unshift({
+        timestamp: new Date().toISOString(),
+        studentId: student.studentId,
+        studentName: student.studentName,
+        email: student.email || '',
+        mobile: student.mobile || '',
+        question,
+        answer: answerText,
+        source,
+      });
+      localStorage.setItem(key, JSON.stringify(prev.slice(0, 100)));
+    } catch {
+      /* ignore */
+    }
+
+    api
+      .logAiChat({
+        studentId: student.studentId,
+        studentName: student.studentName,
+        email: student.email || '',
+        phone: student.mobile || '',
+        mobile: student.mobile || '',
+        role: student.role || 'STUDENT',
+        currentLevel: student.currentLevel || 'Pool 1',
+        question,
+        answer: answerText,
+        source,
+        glassDrops,
+        poolDrops,
+        pondDrops,
+        totalLevelsDone,
+        faceStatus,
+      })
+      .catch(() => {});
+  };
+
   useEffect(() => {
     if (open) {
       listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
     }
-  }, [messages, open]);
+  }, [messages, open, thinking]);
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     const clean = text.trim();
-    if (!clean) return;
+    if (!clean || thinking) return;
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
       text: clean,
     };
-    const reply = buildBotReply(clean, student);
-    const botMsg: ChatMessage = {
-      id: `b-${Date.now() + 1}`,
-      sender: 'bot',
-      ...reply,
-    };
 
-    setMessages((prev) => [...prev, userMsg, botMsg]);
+    const prevMessages = messages;
+    setMessages((prev) => [...prev, userMsg]);
     setInput('');
+
+    // Instant live app data for personal shortcuts
+    const shortcut = checkPersonalShortcut(clean, student);
+    if (shortcut) {
+      const fullAnswer = `${shortcut.text}${shortcut.bullets ? '\n' + shortcut.bullets.join('\n') : ''}`;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now() + 1}`,
+          sender: 'bot',
+          ...shortcut,
+        },
+      ]);
+      persistAiChat(clean, fullAnswer, 'App Shortcut');
+      return;
+    }
+
+    // Full live conversational AI for all questions
+    setThinking(true);
+    try {
+      const answer = await callLiveAI(clean, prevMessages, student);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          sender: 'bot',
+          text: answer,
+        },
+      ]);
+      persistAiChat(clean, answer, 'Live AI');
+    } catch {
+      const fallback = buildLocalFallbackReply(clean, student);
+      const fullFallback = `${fallback.text}${fallback.bullets ? '\n' + fallback.bullets.join('\n') : ''}`;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `fb-${Date.now()}`,
+          sender: 'bot',
+          ...fallback,
+        },
+      ]);
+      persistAiChat(clean, fullFallback, 'Offline Coach');
+    } finally {
+      setThinking(false);
+    }
   };
 
   return (
@@ -282,7 +589,7 @@ export function AquaCoachBot({
       {open && (
         <div
           className="fixed bottom-20 right-4 sm:right-5 z-40 flex w-[92vw] max-w-sm flex-col overflow-hidden rounded-[28px] border-2 border-cyan-300 bg-white shadow-2xl"
-          style={{ height: 'min(520px, 72vh)' }}
+          style={{ height: 'min(540px, 74vh)' }}
           role="dialog"
           aria-label="Aqua Coach AI Assistant"
         >
@@ -297,7 +604,7 @@ export function AquaCoachBot({
                   Aqua Coach AI
                 </h3>
                 <p className="text-[10px] font-bold text-cyan-200">
-                  Swim Book Guide · {student.studentName}
+                  Swim Book AI · {student.studentName}
                 </p>
               </div>
             </div>
@@ -308,7 +615,7 @@ export function AquaCoachBot({
                   {
                     id: `welcome-${Date.now()}`,
                     sender: 'bot',
-                    text: `Hi ${student.studentName}! 🌊 Ask me anything about your swim stages, drops, attendance, or stroke drills.`,
+                    text: `Hi ${student.studentName}! 🌊 Ask me anything about Aqua Slash, swimming, your levels, or any question!`,
                   },
                 ])
               }
@@ -327,16 +634,16 @@ export function AquaCoachBot({
               >
                 <div
                   className={cn(
-                    'max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs',
+                    'max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed shadow-xs whitespace-pre-wrap',
                     m.sender === 'user'
                       ? 'bg-[#06214a] text-white font-bold rounded-br-sm'
                       : 'bg-white text-slate-800 border border-sky-100 rounded-bl-sm'
                   )}
                 >
-                  <p className={m.sender === 'bot' ? 'font-bold text-[#06214a]' : ''}>{m.text}</p>
+                  <p className={m.sender === 'bot' ? 'font-semibold text-slate-800' : ''}>{m.text}</p>
 
                   {m.bullets && m.bullets.length > 0 && (
-                    <ul className="mt-2 space-y-1 text-[11px] font-semibold text-slate-700">
+                    <ul className="mt-2 space-y-1.5 text-[11px] font-semibold text-slate-700">
                       {m.bullets.map((b) => (
                         <li key={b} className="flex items-start gap-1.5">
                           <span className="text-sky-500">•</span>
@@ -374,6 +681,14 @@ export function AquaCoachBot({
                 </div>
               </div>
             ))}
+
+            {thinking && (
+              <div className="flex items-start">
+                <div className="rounded-2xl rounded-bl-sm bg-white border border-sky-100 px-3.5 py-2 text-xs font-bold text-sky-700 animate-pulse">
+                  🤖 Thinking…
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick Prompt Chips */}
@@ -394,6 +709,7 @@ export function AquaCoachBot({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              e.stopPropagation();
               sendMessage(input);
             }}
             className="flex items-center gap-2 border-t border-sky-100 bg-white p-2.5"
@@ -402,12 +718,20 @@ export function AquaCoachBot({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about skills, levels, attendance…"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  sendMessage(input);
+                }
+              }}
+              placeholder="Ask any question…"
               className="min-h-10 flex-1 rounded-xl border border-sky-200 bg-sky-50/50 px-3 text-xs font-bold text-slate-800 outline-none focus:border-cyan-400"
             />
             <button
-              type="submit"
-              disabled={!input.trim()}
+              type="button"
+              onClick={() => sendMessage(input)}
+              disabled={!input.trim() || thinking}
               className="min-h-10 rounded-xl bg-[#06214a] hover:bg-sky-800 px-3.5 text-xs font-black text-white disabled:opacity-40 transition cursor-pointer"
             >
               Send

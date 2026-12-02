@@ -27,6 +27,8 @@ var ADMIN_PHONES = ['6305252050', '916305252050'];
 
 var SHEETS = {
   STUDENTS: 'Students',
+  USER_DETAILS: 'User Details',
+  AI_CHATS: 'AquaCoach AI Chats',
   LOGINS: 'Login Activity',
   ATTENDANCE: 'Attendance',
   FEEDBACK: 'Student Feedback',
@@ -37,6 +39,15 @@ var HEADERS = {
   STUDENTS: [
     'Timestamp', 'Student ID', 'Student Name', 'Email', 'Phone Number',
     'Password Hash', 'Role', 'Current Level', 'Status', 'Last Login'
+  ],
+  USER_DETAILS: [
+    'Timestamp', 'Student ID', 'Student Name', 'Email', 'Phone Number',
+    'Role', 'Current Level', 'Status', 'Last Login',
+    'Glass Drops', 'Pool Drops', 'Pond Drops', 'Total Levels Done', 'Face ID Status'
+  ],
+  AI_CHATS: [
+    'Timestamp', 'Student ID', 'Student Name', 'Email', 'Phone Number',
+    'Current Level', 'User Question', 'AI Answer', 'Source'
   ],
   LOGINS: [
     'Timestamp', 'Student ID', 'Student Name', 'Login Identifier', 'Method', 'Status'
@@ -120,6 +131,18 @@ function handleAction_(action, p) {
 
       case 'SUBMIT_FEEDBACK':
         return handleSubmitFeedback_(p);
+
+      case 'SYNC_USER_DETAILS':
+        return handleSyncUserDetails_(p);
+
+      case 'GET_USER_DETAILS':
+        return handleGetUserDetails_(p);
+
+      case 'LOG_AI_CHAT':
+        return handleLogAiChat_(p);
+
+      case 'LIST_AI_CHATS':
+        return handleListAiChats_(p);
 
       case 'LIST':
       case 'LIST_MEDIA':
@@ -615,6 +638,148 @@ function handleSubmitFeedback_(p) {
 }
 
 // ==========================================
+// 3B. USER DETAILS & AQUACOACH AI CHAT LOGS
+// ==========================================
+
+function upsertUserDetailsRow_(p) {
+  var sheet = ensureSheet_(SHEETS.USER_DETAILS, HEADERS.USER_DETAILS);
+  var data = sheet.getDataRange().getValues();
+  var now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss');
+
+  var studentId = String(p.studentId || '').trim().toUpperCase();
+  var studentName = String(p.studentName || p.name || '').trim();
+  var email = cleanEmail_(p.email || '');
+  var phone = cleanPhone_(p.phone || p.mobile || '');
+  var role = String(p.role || 'STUDENT').toUpperCase();
+  var currentLevel = String(p.currentLevel || 'Pool 1');
+  var status = String(p.status || 'Active');
+  var glassDrops = p.glassDrops !== undefined ? Number(p.glassDrops) : '';
+  var poolDrops = p.poolDrops !== undefined ? Number(p.poolDrops) : '';
+  var pondDrops = p.pondDrops !== undefined ? Number(p.pondDrops) : '';
+  var totalLevelsDone = p.totalLevelsDone !== undefined ? Number(p.totalLevelsDone) : '';
+  var faceStatus = String(p.faceStatus || '');
+
+  var matchRow = -1;
+  for (var r = 1; r < data.length; r++) {
+    var rowId = String(data[r][1] || '').trim().toUpperCase();
+    var rowEmail = cleanEmail_(data[r][3] || '');
+    var rowPhone = cleanPhone_(data[r][4] || '');
+    if ((studentId && rowId === studentId) || (email && rowEmail === email) || (phone && rowPhone === phone)) {
+      matchRow = r + 1;
+      break;
+    }
+  }
+
+  if (matchRow > 1) {
+    var existing = data[matchRow - 1];
+    sheet.getRange(matchRow, 1, 1, 14).setValues([[
+      existing[0] || now,
+      studentId || existing[1],
+      studentName || existing[2],
+      email || existing[3],
+      phone || existing[4],
+      role || existing[5],
+      currentLevel || existing[6],
+      status || existing[7],
+      now,
+      glassDrops !== '' ? glassDrops : existing[9],
+      poolDrops !== '' ? poolDrops : existing[10],
+      pondDrops !== '' ? pondDrops : existing[11],
+      totalLevelsDone !== '' ? totalLevelsDone : existing[12],
+      faceStatus || existing[13]
+    ]]);
+  } else {
+    sheet.appendRow([
+      now, studentId, studentName, email, phone,
+      role, currentLevel, status, now,
+      glassDrops, poolDrops, pondDrops, totalLevelsDone, faceStatus
+    ]);
+  }
+}
+
+function handleSyncUserDetails_(p) {
+  upsertUserDetailsRow_(p);
+  return { success: true, message: 'User details synced to Google Sheet.' };
+}
+
+function handleGetUserDetails_(p) {
+  var sheet = ensureSheet_(SHEETS.USER_DETAILS, HEADERS.USER_DETAILS);
+  var data = sheet.getDataRange().getValues();
+  var users = [];
+  for (var r = 1; r < data.length; r++) {
+    users.push({
+      timestamp: String(data[r][0] || ''),
+      studentId: String(data[r][1] || ''),
+      studentName: String(data[r][2] || ''),
+      email: String(data[r][3] || ''),
+      phone: String(data[r][4] || ''),
+      role: String(data[r][5] || ''),
+      currentLevel: String(data[r][6] || ''),
+      status: String(data[r][7] || ''),
+      lastLogin: String(data[r][8] || ''),
+      glassDrops: data[r][9],
+      poolDrops: data[r][10],
+      pondDrops: data[r][11],
+      totalLevelsDone: data[r][12],
+      faceStatus: String(data[r][13] || '')
+    });
+  }
+  return { success: true, users: users };
+}
+
+function handleLogAiChat_(p) {
+  var chatSheet = ensureSheet_(SHEETS.AI_CHATS, HEADERS.AI_CHATS);
+  var now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss');
+
+  var studentId = String(p.studentId || '').trim();
+  var studentName = String(p.studentName || '').trim();
+  var email = cleanEmail_(p.email || '');
+  var phone = cleanPhone_(p.phone || p.mobile || '');
+  var currentLevel = String(p.currentLevel || '');
+  var question = String(p.question || '').trim();
+  var answer = String(p.answer || '').trim();
+  var source = String(p.source || 'AquaCoach AI');
+
+  chatSheet.appendRow([
+    now,
+    studentId,
+    studentName,
+    email,
+    phone,
+    currentLevel,
+    question,
+    answer,
+    source
+  ]);
+
+  if (studentId || email || phone) {
+    upsertUserDetailsRow_(p);
+  }
+
+  return { success: true, message: 'AI chat saved to AquaCoach AI Chats sheet.' };
+}
+
+function handleListAiChats_(p) {
+  var chatSheet = ensureSheet_(SHEETS.AI_CHATS, HEADERS.AI_CHATS);
+  var data = chatSheet.getDataRange().getValues();
+  var chats = [];
+  for (var r = 1; r < data.length; r++) {
+    chats.push({
+      timestamp: String(data[r][0] || ''),
+      studentId: String(data[r][1] || ''),
+      studentName: String(data[r][2] || ''),
+      email: String(data[r][3] || ''),
+      phone: String(data[r][4] || ''),
+      currentLevel: String(data[r][5] || ''),
+      question: String(data[r][6] || ''),
+      answer: String(data[r][7] || ''),
+      source: String(data[r][8] || '')
+    });
+  }
+  return { success: true, chats: chats.reverse() };
+}
+
+// ==========================================
 // 4. MEDIA REPOSITORY & DRIVE SYNC
 // ==========================================
 
@@ -976,6 +1141,8 @@ function setup() {
   var ss = getSpreadsheet_();
   
   ensureSheet_(SHEETS.STUDENTS, HEADERS.STUDENTS);
+  var userDetailsSheet = ensureSheet_(SHEETS.USER_DETAILS, HEADERS.USER_DETAILS);
+  ensureSheet_(SHEETS.AI_CHATS, HEADERS.AI_CHATS);
   ensureSheet_(SHEETS.LOGINS, HEADERS.LOGINS);
   var attSheet = ensureSheet_(SHEETS.ATTENDANCE, HEADERS.ATTENDANCE);
   if (attSheet.getLastRow() <= 1) {
@@ -1017,9 +1184,20 @@ function setup() {
     ]);
   }
 
+  // Seed User Details from existing Students if User Details is empty
+  if (userDetailsSheet.getLastRow() <= 1 && data.length > 1) {
+    for (var s = 1; s < data.length; s++) {
+      userDetailsSheet.appendRow([
+        data[s][0], data[s][1], data[s][2], data[s][3], data[s][4],
+        data[s][6], data[s][7], data[s][8], data[s][9],
+        0, 0, 0, 0, ''
+      ]);
+    }
+  }
+
   return {
     success: true,
-    message: 'Aqua Slash Database setup complete! All 5 sheets and Master Admin initialized.',
+    message: 'Aqua Slash Database setup complete! All 7 sheets (including User Details & AquaCoach AI Chats) and Master Admin initialized.',
     spreadsheetUrl: ss.getUrl()
   };
 }
