@@ -19,6 +19,9 @@ import {
   getRegisteredFace,
   saveRegisteredFace,
   deleteRegisteredFace,
+  loadFaceApiModels,
+  extractFaceDescriptor,
+  syncFaceToSwimCheck,
   type FaceRegistration,
 } from '../lib/faceStorage';
 import { FeedbackSection } from './FeedbackSection';
@@ -138,6 +141,10 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
   );
   const [faceModalOpen, setFaceModalOpen] = useState(false);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
+  const [capturedDescriptor, setCapturedDescriptor] = useState<number[] | null>(null);
+  const [faceDetectBusy, setFaceDetectBusy] = useState(false);
+  const [faceSyncBusy, setFaceSyncBusy] = useState(false);
+  const [faceStatusMsg, setFaceStatusMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraLoading, setCameraLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -178,7 +185,10 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
   const startCamera = async () => {
     stopCamera();
     setCameraError(null);
+    setFaceStatusMsg(null);
+    setCapturedDescriptor(null);
     setCameraLoading(true);
+    loadFaceApiModels().catch(() => {});
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error('Camera access not supported on this device.');
@@ -199,38 +209,107 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
     }
   };
 
-  const handleCaptureSnapshot = () => {
+  const handleCaptureSnapshot = async () => {
     if (!videoRef.current) return;
     const video = videoRef.current;
+    const vw = video.videoWidth || 640;
+    const vh = video.videoHeight || 480;
+    const size = 320;
+    const side = Math.min(vw, vh);
+    const sx = (vw - side) / 2;
+    const sy = (vh - side) / 2;
+
     const canvas = canvasRef.current || document.createElement('canvas');
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    canvas.width = size;
+    canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
     // Mirror horizontally so it feels natural like a selfie
-    ctx.translate(canvas.width, 0);
+    ctx.save();
+    ctx.translate(size, 0);
     ctx.scale(-1, 1);
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-    setCapturedPhoto(dataUrl);
-    stopCamera();
+    ctx.drawImage(video, sx, sy, side, side, 0, 0, size, size);
+    ctx.restore();
+
+    setFaceDetectBusy(true);
+    setFaceStatusMsg(null);
+    try {
+      const { descriptor, modelsReady } = await extractFaceDescriptor(canvas);
+      if (modelsReady && !descriptor) {
+        setFaceStatusMsg({
+          text: 'No clear face detected. Please center your face in good lighting and tap Snap again.',
+          ok: false,
+        });
+        return;
+      }
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      setCapturedPhoto(dataUrl);
+      setCapturedDescriptor(descriptor);
+      stopCamera();
+    } finally {
+      setFaceDetectBusy(false);
+    }
   };
 
-  const handleConfirmSaveFace = () => {
+  const handleConfirmSaveFace = async () => {
     if (!capturedPhoto) return;
-    const newReg: FaceRegistration = {
+    setFaceSyncBusy(true);
+    setFaceStatusMsg(null);
+
+    const baseReg: FaceRegistration = {
       studentId: activeStudentId,
       studentName: activeStudentMeta.studentName,
       email: activeStudentMeta.email || student.email || '',
       mobile: activeStudentMeta.mobile || student.mobile || '',
       photoDataUrl: capturedPhoto,
+      faceDescriptor: capturedDescriptor || undefined,
       registeredAt: new Date().toISOString(),
     };
-    saveRegisteredFace(newReg);
-    setRegisteredFace(newReg);
+
+    const syncRes = await syncFaceToSwimCheck(baseReg);
+    const finalReg: FaceRegistration = {
+      ...baseReg,
+      faceUrl: syncRes.faceUrl || undefined,
+      syncedToSwimCheck: syncRes.success,
+      lastSyncError: syncRes.success ? undefined : syncRes.message,
+    };
+
+    saveRegisteredFace(finalReg);
+    setRegisteredFace(finalReg);
+    setFaceSyncBusy(false);
     stopCamera();
     setFaceModalOpen(false);
     setCapturedPhoto(null);
+    setCapturedDescriptor(null);
+    setFaceStatusMsg({
+      text: syncRes.success
+        ? '✅ Face ID saved & uploaded to Aqua Slash Swim Check!'
+        : `⚠️ ${syncRes.message}`,
+      ok: syncRes.success,
+    });
+  };
+
+  const handleRetrySyncFace = async () => {
+    if (!registeredFace) return;
+    setFaceSyncBusy(true);
+    setFaceStatusMsg(null);
+    const syncRes = await syncFaceToSwimCheck(registeredFace);
+    const updated: FaceRegistration = {
+      ...registeredFace,
+      faceUrl: syncRes.faceUrl || registeredFace.faceUrl,
+      syncedToSwimCheck: syncRes.success,
+      lastSyncError: syncRes.success ? undefined : syncRes.message,
+    };
+    saveRegisteredFace(updated);
+    setRegisteredFace(updated);
+    setFaceSyncBusy(false);
+    setFaceStatusMsg({
+      text: syncRes.success
+        ? '✅ Face ID synced to Aqua Slash Swim Check!'
+        : `⚠️ ${syncRes.message}`,
+      ok: syncRes.success,
+    });
   };
 
   const handleSaveContacts = (e: React.FormEvent) => {
@@ -826,6 +905,20 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black text-emerald-800 border border-emerald-300">
                       Face ID Enrolled & Active
                     </span>
+                    {registeredFace.syncedToSwimCheck ? (
+                      <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-black text-cyan-800 border border-cyan-300">
+                        ✓ Saved in Swim Check
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={faceSyncBusy}
+                        onClick={handleRetrySyncFace}
+                        className="rounded-full bg-amber-100 hover:bg-amber-200 px-2.5 py-0.5 text-[10px] font-black text-amber-900 border border-amber-300 cursor-pointer"
+                      >
+                        {faceSyncBusy ? '⏳ Syncing…' : '☁️ Sync to Swim Check'}
+                      </button>
+                    )}
                   </div>
                   <p className="text-xs font-bold text-slate-500 mt-1">
                     Enrolled: {new Date(registeredFace.registeredAt).toLocaleDateString()}
@@ -884,6 +977,18 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
                     <span>📸 Snap & Register Face ID</span>
                   </button>
                 </div>
+              </div>
+            )}
+            {faceStatusMsg && !faceModalOpen && (
+              <div
+                className={cn(
+                  'mt-3 rounded-xl px-3.5 py-2.5 text-xs font-bold border',
+                  faceStatusMsg.ok
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                )}
+              >
+                {faceStatusMsg.text}
               </div>
             )}
           </Card>
@@ -1214,6 +1319,18 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
                     })}
                   </tbody>
                 </table>
+              </div>
+            )}
+            {faceStatusMsg && !faceModalOpen && (
+              <div
+                className={cn(
+                  'mt-3 rounded-xl px-3.5 py-2.5 text-xs font-bold border',
+                  faceStatusMsg.ok
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                )}
+              >
+                {faceStatusMsg.text}
               </div>
             )}
           </Card>
@@ -1675,32 +1792,65 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
 
             <canvas ref={canvasRef} className="hidden" />
 
+            {faceStatusMsg && (
+              <div
+                className={cn(
+                  'mt-3 rounded-xl px-3 py-2 text-xs font-bold text-center',
+                  faceStatusMsg.ok ? 'bg-emerald-500/20 text-emerald-200' : 'bg-rose-500/20 text-rose-200'
+                )}
+              >
+                {faceStatusMsg.text}
+              </div>
+            )}
+
+            {capturedPhoto && (
+              <div className="mt-2.5 flex items-center justify-center">
+                <span
+                  className={cn(
+                    'rounded-full px-3 py-1 text-[11px] font-black',
+                    capturedDescriptor
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                      : 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                  )}
+                >
+                  {capturedDescriptor
+                    ? '✓ 128-d Face Vector Ready for Swim Check'
+                    : '📷 Photo Captured (Offline Vector Mode)'}
+                </span>
+              </div>
+            )}
+
             {/* Actions */}
             <div className="mt-5 flex flex-col gap-2.5">
               {!capturedPhoto ? (
                 <button
                   type="button"
+                  disabled={faceDetectBusy || cameraLoading}
                   onClick={handleCaptureSnapshot}
-                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/30 hover:brightness-110 active:scale-98 transition cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 text-slate-950 font-black text-sm shadow-lg shadow-cyan-500/30 hover:brightness-110 active:scale-98 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  <span>📸 Snap Face Photo</span>
+                  <span>{faceDetectBusy ? '🔍 Detecting Face…' : '📸 Snap Face Photo'}</span>
                 </button>
               ) : (
                 <div className="flex gap-2">
                   <button
                     type="button"
+                    disabled={faceSyncBusy}
                     onClick={handleConfirmSaveFace}
-                    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-sm shadow hover:brightness-110 active:scale-98 transition cursor-pointer"
+                    className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-black text-sm shadow hover:brightness-110 active:scale-98 transition cursor-pointer disabled:opacity-60"
                   >
-                    💾 Save & Enroll Face ID
+                    {faceSyncBusy ? '⏳ Saving to Swim Check…' : '💾 Save & Enroll Face ID'}
                   </button>
                   <button
                     type="button"
+                    disabled={faceSyncBusy}
                     onClick={() => {
                       setCapturedPhoto(null);
+                      setCapturedDescriptor(null);
+                      setFaceStatusMsg(null);
                       startCamera();
                     }}
-                    className="py-3 px-4 rounded-2xl border border-slate-700 bg-slate-900 text-slate-300 hover:text-white font-bold text-xs cursor-pointer"
+                    className="py-3 px-4 rounded-2xl border border-slate-700 bg-slate-900 text-slate-300 hover:text-white font-bold text-xs cursor-pointer disabled:opacity-60"
                   >
                     🔄 Retake
                   </button>
