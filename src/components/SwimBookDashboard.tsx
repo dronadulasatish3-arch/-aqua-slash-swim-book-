@@ -26,6 +26,7 @@ import { AuthGate } from './AuthGate';
 import { JourneyHome, type Section } from './JourneyHome';
 import { GlassSection } from './GlassSection';
 import { PondSection } from './PondSection';
+import { AquaCoachBot } from './AquaCoachBot';
 import { ProfileSection } from './ProfileSection';
 import { MyVideosSection } from './MyVideosSection';
 import { useIdentity } from '../lib/identity';
@@ -98,6 +99,7 @@ function MainSwimBookApp({
           Aqua Slash Swim Book · Always swim with a qualified instructor or supervising adult.
         </footer>
       </main>
+      <AquaCoachBot student={student} onNavigate={navigate} />
     </div>
   );
 }
@@ -569,6 +571,7 @@ function PoolApp({
           }}
         />
       )}
+      <AquaCoachBot student={student} onNavigate={onNavigate} />
     </div>
   );
 }
