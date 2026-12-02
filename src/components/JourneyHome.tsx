@@ -128,7 +128,7 @@ export function JourneyHome({ student, onNavigate }: { student: Student; onNavig
       <section className="mt-8 text-center">
         <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-sky-500">Glass → Pool → Pond → Lake → River → Ocean</p>
         <h2 className="mt-1 font-display text-3xl font-bold uppercase leading-tight text-[#06214a] sm:text-4xl">My Swimming Journey</h2>
-        <p className="mx-auto mt-2 max-w-2xl text-sm font-semibold text-slate-500">Glass and Pool are open now — every skill and drop in any order. More Aqua Slash environments are coming soon.</p>
+        <p className="mx-auto mt-2 max-w-2xl text-sm font-semibold text-slate-500">Glass, Pool, and Pond are open now — every skill and drop in any order. More Aqua Slash environments are coming soon.</p>
       </section>
 
       <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Aqua Slash journey">

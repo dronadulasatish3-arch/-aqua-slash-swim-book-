@@ -4,6 +4,7 @@ import { renameProfile, saveLocalPassword, useIdentity, profileStore } from '../
 import { useAdmin } from '../context/AdminContext';
 import { peekGlassCount, loadGlass } from '../state/glassMachine';
 import { loadStudentState } from '../state/poolMachine';
+import { loadPond } from '../state/pondMachine';
 import { peekPondCount } from '../state/pondMachine';
 import { GLASS_SKILLS } from '../data/glass';
 import { SKILLS, LEVELS } from '../data/curriculum';
@@ -378,31 +379,44 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
     }
   }, [activeStudentId, activeStudentMeta]);
 
-  // Curriculum Calculations
+  // Curriculum Calculations across all 3 active stages (Glass, Pool, Pond)
   const glassData = loadGlass(activeStudentId);
   const poolState = loadStudentState(activeStudentId);
-  const poolDoneCount = poolState.completedSkills.filter((n) => n <= CONFIG.POOL_ACTIVE_LEVELS * 6).length;
+  const pondData = loadPond(activeStudentId);
 
-  const currentLevelString = levelOverride || activeStudentMeta.currentLevel || 'Pool 2';
-  const isPoolStage = currentLevelString.toLowerCase().includes('pool') || glassData.completed.length >= 18;
-  const currentStage = isPoolStage ? 'Pool' : 'Glass';
+  const glassDoneCount = glassData.completed.length;
+  const poolDoneCount = poolState.completedSkills.length;
+  const pondDoneCount = pondData.completed.length;
+
+  const countCompletedLevels = (ids: number[]) =>
+    [1, 2, 3].filter((lv) => ids.filter((id) => id > (lv - 1) * 6 && id <= lv * 6).length === 6).length;
+
+  const glassLevelsDone = countCompletedLevels(glassData.completed);
+  const poolLevelsDone = countCompletedLevels(poolState.completedSkills);
+  const pondLevelsDone = countCompletedLevels(pondData.completed);
+
+  const totalDropsDone = glassDoneCount + poolDoneCount + pondDoneCount;
+  const totalCurriculumDrops = 54;
+  const totalLevelsDone = glassLevelsDone + poolLevelsDone + pondLevelsDone;
+  const totalCurriculumLevels = 9;
+  const overallPercentage = Math.round((totalDropsDone / totalCurriculumDrops) * 100);
+
+  const currentLevelString = levelOverride || activeStudentMeta.currentLevel || 'Pool 1';
+  const isPondStage = currentLevelString.toLowerCase().includes('pond');
+  const isPoolStage = !isPondStage && (currentLevelString.toLowerCase().includes('pool') || glassDoneCount >= 18);
+  const currentStage = isPondStage ? 'Pond' : isPoolStage ? 'Pool' : 'Glass';
 
   // Sublevel and level display
   const sublevelMatch = currentLevelString.match(/\d+/);
-  const levelNumber = sublevelMatch ? parseInt(sublevelMatch[0], 10) : 2;
+  const levelNumber = sublevelMatch ? parseInt(sublevelMatch[0], 10) : 1;
   const currentSublevel = `${currentStage} ${levelNumber}`;
 
-  // Completed skills calculation
-  const completedSkillsCount = useMemo(() => {
-    if (isPoolStage) {
-      // In Pool: Level 1 gives 6 completed skills; Level 2 adds skills from level 2
-      const base = (levelNumber - 1) * 6;
-      const count = Math.max(poolDoneCount, base + 2); // default satish: 8 completed
-      return Math.min(18, count);
-    }
-    const count = Math.max(glassData.completed.length, (levelNumber - 1) * 6 + 1);
-    return Math.min(18, count);
-  }, [isPoolStage, levelNumber, poolDoneCount, glassData.completed.length]);
+  // Completed skills in active stage
+  const completedSkillsCount = isPondStage
+    ? pondDoneCount
+    : isPoolStage
+    ? poolDoneCount
+    : glassDoneCount;
 
   const totalCurriculumSkills = 18;
   const remainingSkillsCount = Math.max(0, totalCurriculumSkills - completedSkillsCount);
@@ -410,15 +424,19 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
 
   // Current skill title
   const currentSkillTitle = useMemo(() => {
+    if (isPondStage) {
+      const targetSkillId = Math.min(18, pondDoneCount + 1);
+      return `Pond Drop ${targetSkillId}`;
+    }
     if (isPoolStage) {
-      const targetSkillId = Math.min(18, completedSkillsCount + 1);
+      const targetSkillId = Math.min(18, poolDoneCount + 1);
       const skill = SKILLS.find((s) => s.id === targetSkillId);
       return skill?.name || 'Freestyle Catch & High Elbow Pull';
     }
-    const targetSkillId = Math.min(18, completedSkillsCount + 1);
+    const targetSkillId = Math.min(18, glassDoneCount + 1);
     const skill = GLASS_SKILLS.find((s) => s.id === targetSkillId);
     return skill?.name || 'Breath Control & Water Comfort';
-  }, [isPoolStage, completedSkillsCount]);
+  }, [isPondStage, isPoolStage, pondDoneCount, poolDoneCount, glassDoneCount]);
 
   // Attendance Punch Handler
   const handleRecordAttendance = async (status: 'Present' | 'Absent') => {
@@ -457,7 +475,11 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
         studentId: activeStudentId,
         currentLevel: newLevel,
         studentName: activeStudentMeta.studentName,
-        stage: newLevel.toLowerCase().includes('pool') ? 'Pool' : 'Glass',
+        stage: newLevel.toLowerCase().includes('pond')
+          ? 'Pond'
+          : newLevel.toLowerCase().includes('pool')
+          ? 'Pool'
+          : 'Glass',
       });
       if (res && res.success) {
         setLevelMsg(`✅ Swimming level updated to ${newLevel} in Google Sheets!`);
@@ -690,39 +712,55 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
               </button>
             </div>
 
-            {/* 3. Swimming Level Snapshot Card */}
+            {/* 3. Swimming Level & Stage Progress Snapshot Card */}
             <div className="rounded-[28px] bg-gradient-to-br from-sky-50 to-blue-50 border-2 border-sky-200 p-5 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-black uppercase tracking-wider text-sky-800 flex items-center gap-1">
-                    🏊 Swimming Level
+                    🏊 Swimming Progress
                   </span>
-                  <span className="text-xs font-black bg-sky-600 text-white px-2 py-0.5 rounded-full">
-                    {currentStage}
+                  <span className="text-xs font-black bg-sky-600 text-white px-2.5 py-0.5 rounded-full">
+                    {totalLevelsDone} / {totalCurriculumLevels} Levels
                   </span>
                 </div>
-                <p className="font-display text-2xl font-black text-[#06214a]">
-                  {currentSublevel}
-                </p>
-                <p className="mt-1 text-xs font-bold text-slate-600 truncate">
-                  🎯 {currentSkillTitle}
-                </p>
-                <div className="mt-2 flex items-center justify-between text-xs font-bold text-slate-500">
-                  <span>Done: {completedSkillsCount} / 18</span>
-                  <span>{curriculumPercentage}%</span>
+                <div className="flex items-baseline justify-between">
+                  <p className="font-display text-2xl font-black text-[#06214a]">
+                    {totalDropsDone} <span className="text-sm font-bold text-slate-500">/ {totalCurriculumDrops} Drops</span>
+                  </p>
+                  <span className="text-xs font-black text-sky-700">{overallPercentage}%</span>
                 </div>
-                <div className="mt-1 h-2 w-full rounded-full bg-sky-200/60 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-sky-500 transition-all duration-500"
-                    style={{ width: `${Math.min(100, curriculumPercentage)}%` }}
-                  />
+
+                {/* Per-stage breakdown: Glass, Pool, Pond */}
+                <div className="mt-3 space-y-2">
+                  {[
+                    { key: 'glass' as Section, emoji: '🥛', label: 'Glass', done: glassDoneCount, levels: glassLevelsDone, bar: 'bg-cyan-500' },
+                    { key: 'pool' as Section, emoji: '🏊', label: 'Pool', done: poolDoneCount, levels: poolLevelsDone, bar: 'bg-sky-600' },
+                    { key: 'pond' as Section, emoji: '🪷', label: 'Pond', done: pondDoneCount, levels: pondLevelsDone, bar: 'bg-emerald-600' },
+                  ].map((st) => (
+                    <div key={st.key} className="rounded-xl bg-white/80 px-2.5 py-1.5 border border-sky-100">
+                      <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                        <span>
+                          {st.emoji} {st.label}
+                        </span>
+                        <span>
+                          {st.done}/18 Drops · {st.levels}/3 Levels
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                        <div
+                          className={cn('h-full rounded-full transition-all duration-500', st.bar)}
+                          style={{ width: `${Math.min(100, Math.round((st.done / 18) * 100))}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
               <button
                 onClick={() => setTab('level')}
                 className="mt-4 w-full rounded-xl bg-white border border-sky-300 py-2.5 text-xs font-extrabold text-sky-800 shadow-sm hover:bg-sky-100 transition cursor-pointer flex items-center justify-center gap-1"
               >
-                <span>Curriculum & Skills</span>
+                <span>All Stages & Levels ({currentSublevel})</span>
                 <span>→</span>
               </button>
             </div>
@@ -1344,32 +1382,34 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {/* Stage */}
             <div className="rounded-2xl border-2 border-sky-200 bg-sky-50/70 p-4 shadow-sm text-center">
-              <span className="text-xl">{isPoolStage ? '🏊' : '🥛'}</span>
+              <span className="text-xl">{isPondStage ? '🪷' : isPoolStage ? '🏊' : '🥛'}</span>
               <p className="font-display text-2xl font-black text-[#06214a] mt-1">{currentStage}</p>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mt-0.5">Stage</p>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-700 mt-0.5">Active Stage</p>
             </div>
 
             {/* Level */}
             <div className="rounded-2xl border-2 border-[#06214a] bg-[#06214a] text-white p-4 shadow-sm text-center">
               <span className="text-xl">🏆</span>
               <p className="font-display text-2xl font-black text-yellow-300 mt-1">{currentLevelString}</p>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-200 mt-0.5">Level</p>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-sky-200 mt-0.5">Assigned Level</p>
             </div>
 
-            {/* Sublevel */}
+            {/* Levels Completed */}
             <div className="rounded-2xl border-2 border-blue-200 bg-blue-50/70 p-4 shadow-sm text-center">
-              <span className="text-xl">📍</span>
-              <p className="font-display text-2xl font-black text-blue-900 mt-1">{currentSublevel}</p>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mt-0.5">Sublevel</p>
+              <span className="text-xl">🎖️</span>
+              <p className="font-display text-2xl font-black text-blue-900 mt-1">
+                {totalLevelsDone} <span className="text-sm font-bold text-slate-500">/ {totalCurriculumLevels}</span>
+              </p>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mt-0.5">Levels Completed</p>
             </div>
 
-            {/* Completed Skills */}
+            {/* Total Drops Completed */}
             <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-4 shadow-sm text-center">
-              <span className="text-xl">🎯</span>
+              <span className="text-xl">💧</span>
               <p className="font-display text-2xl font-black text-emerald-800 mt-1">
-                {completedSkillsCount} <span className="text-sm font-bold text-slate-500">/ 18</span>
+                {totalDropsDone} <span className="text-sm font-bold text-slate-500">/ {totalCurriculumDrops}</span>
               </p>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mt-0.5">Skills Done</p>
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mt-0.5">Total Drops Done</p>
             </div>
           </div>
 
@@ -1440,6 +1480,11 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
                     <option value="Pool 2">Pool 2: Stroke Foundations (Skills 7–12)</option>
                     <option value="Pool 3">Pool 3: Endurance & Mastery (Skills 13–18)</option>
                   </optgroup>
+                  <optgroup label="🪷 Pond Stage (Advanced Swimming)">
+                    <option value="Pond 1">Pond 1: Advanced Freestyle & Backstroke (Drops 1–6)</option>
+                    <option value="Pond 2">Pond 2: Advanced Strokes + Breaststroke Kick (Drops 7–12)</option>
+                    <option value="Pond 3">Pond 3: Breaststroke Basics + Butterfly Kick (Drops 13–18)</option>
+                  </optgroup>
                 </select>
 
                 <button
@@ -1466,31 +1511,30 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
               {/* Glass Stage */}
               <div
                 className={cn(
-                  'p-4 rounded-2xl border-2 transition flex items-center justify-between',
-                  !isPoolStage ? 'bg-sky-50 border-sky-400' : 'bg-slate-50 border-slate-200 opacity-80'
+                  'p-4 rounded-2xl border-2 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                  currentStage === 'Glass' ? 'bg-sky-50 border-sky-400 shadow-sm' : 'bg-slate-50 border-slate-200'
                 )}
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xl">🥛</span>
                     <h5 className="font-display text-base font-black text-[#06214a]">Glass Stage — Water Confidence</h5>
-                    {isPoolStage ? (
+                    <span className="text-[10px] font-black bg-cyan-100 text-cyan-800 px-2 py-0.5 rounded-full border border-cyan-300">
+                      {glassDoneCount}/18 Drops · {glassLevelsDone}/3 Levels
+                    </span>
+                    {glassDoneCount >= 18 && (
                       <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
                         ✓ COMPLETED
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-black bg-sky-600 text-white px-2 py-0.5 rounded-full">
-                        CURRENT STAGE
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    3 Glass Levels · 18 Skills · 18 Drops of confidence
+                    3 Glass Levels · 18 Skills · {Math.round((glassDoneCount / 18) * 100)}% complete
                   </p>
                 </div>
                 <button
                   onClick={() => onNavigate('glass')}
-                  className="text-xs font-extrabold text-sky-700 bg-white border border-sky-200 hover:bg-sky-100 px-3 py-1.5 rounded-xl transition cursor-pointer"
+                  className="text-xs font-extrabold text-sky-700 bg-white border border-sky-200 hover:bg-sky-100 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0"
                 >
                   Open Glass →
                 </button>
@@ -1499,46 +1543,65 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
               {/* Pool Stage */}
               <div
                 className={cn(
-                  'p-4 rounded-2xl border-2 transition flex items-center justify-between',
-                  isPoolStage ? 'bg-sky-50 border-sky-400 shadow-sm' : 'bg-slate-50 border-slate-200'
+                  'p-4 rounded-2xl border-2 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                  currentStage === 'Pool' ? 'bg-sky-50 border-sky-400 shadow-sm' : 'bg-slate-50 border-slate-200'
                 )}
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xl">🏊</span>
                     <h5 className="font-display text-base font-black text-[#06214a]">Pool Stage — Stroke Foundations & Mastery</h5>
-                    {isPoolStage && (
-                      <span className="text-[10px] font-black bg-sky-600 text-white px-2 py-0.5 rounded-full">
-                        ACTIVE LEVEL: {currentLevelString}
+                    <span className="text-[10px] font-black bg-sky-100 text-sky-800 px-2 py-0.5 rounded-full border border-sky-300">
+                      {poolDoneCount}/18 Drops · {poolLevelsDone}/3 Levels
+                    </span>
+                    {poolDoneCount >= 18 && (
+                      <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
+                        ✓ COMPLETED
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Pool 1 (Water Control) · Pool 2 (Stroke Foundations) · Pool 3 (Endurance)
+                    3 Pool Levels · 18 Skills · {Math.round((poolDoneCount / 18) * 100)}% complete
                   </p>
                 </div>
                 <button
                   onClick={() => onNavigate('pool')}
-                  className="text-xs font-extrabold text-sky-700 bg-white border border-sky-200 hover:bg-sky-100 px-3 py-1.5 rounded-xl transition cursor-pointer"
+                  className="text-xs font-extrabold text-sky-700 bg-white border border-sky-200 hover:bg-sky-100 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0"
                 >
                   Open Pool →
                 </button>
               </div>
 
-              {/* Pond Journey */}
-              <div className="p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-between opacity-80">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">🌊</span>
-                    <h5 className="font-display text-base font-black text-[#06214a]">Pond Journey — Capstone Graduation</h5>
-                    <span className="text-[10px] font-black bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full">
-                      GRADUATION
+              {/* Pond Stage */}
+              <div
+                className={cn(
+                  'p-4 rounded-2xl border-2 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                  currentStage === 'Pond' ? 'bg-emerald-50 border-emerald-400 shadow-sm' : 'bg-slate-50 border-slate-200'
+                )}
+              >
+                <div className="flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xl">🪷</span>
+                    <h5 className="font-display text-base font-black text-[#06214a]">Pond Stage — Advanced Swimming</h5>
+                    <span className="text-[10px] font-black bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full border border-teal-300">
+                      {pondDoneCount}/18 Drops · {pondLevelsDone}/3 Levels
                     </span>
+                    {pondDoneCount >= 18 && (
+                      <span className="text-[10px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-300">
+                        ✓ COMPLETED
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Final celebratory swimming challenge across open water
+                    3 Pond Levels · 18 Drops · {Math.round((pondDoneCount / 18) * 100)}% complete
                   </p>
                 </div>
+                <button
+                  onClick={() => onNavigate('pond')}
+                  className="text-xs font-extrabold text-teal-800 bg-white border border-teal-300 hover:bg-teal-100 px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0"
+                >
+                  Open Pond →
+                </button>
               </div>
             </div>
           </Card>
