@@ -16,7 +16,10 @@ import { PageView, IMGS, VectorPanelZoomModal } from "./comic/Comic";
 import type { Panel } from "./comic/types";
 import { firstPageOfChapter } from "./comic/story";
 
-// Dashboard 1: Aqua Slash Swim Book (Curriculum, 3D Pool & Glass)
+// Dashboard 1: Separate Modern Home Screen
+import { HomeScreen } from "./components/HomeScreen";
+
+// Dashboard 2: Aqua Slash Swim Book (Curriculum, 3D Pool & Glass)
 import { SwimBookDashboard } from "./components/SwimBookDashboard";
 
 // Dashboard 2: Swim Video & Media Library (Google Drive Integration)
@@ -47,9 +50,10 @@ import {
   Minimize,
 } from "lucide-react";
 
-type MainTab = "book" | "library";
-type LibrarySubTab = "videos" | "comics" | "resources";
+export type MainTab = "home" | "book" | "library" | "resources";
+type LibrarySubTab = "videos" | "comics";
 type StoryEdition = "illustrated" | "vector";
+const MAIN_TAB_ORDER: MainTab[] = ["home", "book", "library", "resources"];
 
 function VectorCover({
   onStart,
@@ -138,20 +142,36 @@ function MainComicStoryApp() {
     logout,
   } = useAdmin();
 
-  // Main Navigation: 1. 'book' (AQUA SLASH SWIM BOOK - Main App) | 2. 'library' (SWIM LIBRARY - Educational Resources)
+  // Main Navigation: 'home' | 'book' | 'library' | 'resources' (opens Home Screen first)
   const [mainTab, setMainTab] = useState<MainTab>(() => {
     const h = (typeof window !== "undefined" ? window.location.hash : "").toLowerCase();
-    if (h.includes("library") || h.includes("video") || h.includes("comic") || h.includes("resources")) return "library";
-    return "book"; // SWIM BOOK is the main application and default active section!
+    if (h.includes("resources") || h.includes("safety") || h.includes("technique")) return "resources";
+    if (h.includes("library") || h.includes("video") || h.includes("comic")) return "library";
+    if (h.includes("swim-book") || h.includes("book")) return "book";
+    return "home";
   });
 
   // Educational Resources Sub-section inside SWIM LIBRARY
   const [librarySubTab, setLibrarySubTab] = useState<LibrarySubTab>(() => {
     const h = (typeof window !== "undefined" ? window.location.hash : "").toLowerCase();
     if (h.includes("comic")) return "comics";
-    if (h.includes("resources") || h.includes("safety") || h.includes("technique")) return "resources";
-    return "videos"; // Default resource tab inside Library is Videos
+    return "videos";
   });
+
+  const navigateMainTab = useCallback((tab: MainTab) => {
+    comicAudio.playPageFlip();
+    stopSpeaking();
+    setIsNarrating(false);
+    setMainTab(tab);
+    const hashMap: Record<MainTab, string> = {
+      home: "#home",
+      book: "#swim-book",
+      library: "#swim-library",
+      resources: "#resources",
+    };
+    window.history.replaceState(null, "", hashMap[tab]);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   // Active Story Switcher: 'illustrated' (Comic 1) vs 'vector' (Comic 2)
   const [activeStory, setActiveStory] = useState<StoryEdition>(() => {
@@ -220,14 +240,24 @@ function MainComicStoryApp() {
     const dy = e.changedTouches[0].clientY - touchStart.current.y;
     touchStart.current = null;
 
-    // Must be a definitive horizontal gesture (dx > 45px) and predominantly horizontal (dx > dy * 1.5)
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-      if (activeStory === "illustrated") {
-        if (dx < 0) handleNextIllustrated();
-        else handlePrevIllustrated();
-      } else {
-        if (dx < 0) goVector(vectorView + 1);
-        else goVector(vectorView - 1);
+    // Must be a definitive horizontal gesture and predominantly horizontal
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      if (mainTab === "library" && librarySubTab === "comics") {
+        if (activeStory === "illustrated") {
+          if (dx < 0) handleNextIllustrated();
+          else handlePrevIllustrated();
+        } else {
+          if (dx < 0) goVector(vectorView + 1);
+          else goVector(vectorView - 1);
+        }
+        return;
+      }
+
+      const idx = MAIN_TAB_ORDER.indexOf(mainTab);
+      if (dx < 0 && idx < MAIN_TAB_ORDER.length - 1) {
+        navigateMainTab(MAIN_TAB_ORDER[idx + 1]);
+      } else if (dx > 0 && idx > 0) {
+        navigateMainTab(MAIN_TAB_ORDER[idx - 1]);
       }
     }
   };
@@ -348,14 +378,18 @@ function MainComicStoryApp() {
       {/* 1. Admin Master Top Bar */}
       <AdminTopBar />
 
-      {/* 2. Top Navigation Bar: AQUA SLASH – SWIM BOOK with Section 2: SWIM LIBRARY */}
-      <header className="relative md:sticky md:top-0 z-40 border-b-4 border-black bg-yellow-300 shadow-lg">
-        <div className="mx-auto max-w-7xl px-2.5 sm:px-3 py-1.5 sm:py-2">
-          {/* Top Row: Logo & Title (Left) + Sound & Lock Controls (Right) */}
+      {/* 2. Top Navigation Bar: Navy + Ocean Blue + Aqua + White Theme */}
+      <header className="relative md:sticky md:top-0 z-40 border-b border-cyan-400/25 bg-gradient-to-r from-[#06214a] via-[#0a336e] to-[#06214a] text-white shadow-lg">
+        <div className="mx-auto max-w-7xl px-2.5 sm:px-4 py-2">
+          {/* Top Row: Logo & Title (Left) + 4-Tab Nav (Center) + Sound & Admin (Right) */}
           <div className="flex items-center justify-between gap-2">
             {/* Branding: AQUA SLASH – SWIM BOOK */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border-2 sm:border-3 border-black bg-white shadow-[2px_2px_0_#000] p-0.5">
+            <button
+              type="button"
+              onClick={() => navigateMainTab("home")}
+              className="flex items-center gap-2 sm:gap-3 min-w-0 text-left cursor-pointer"
+            >
+              <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl sm:rounded-2xl border border-cyan-300/40 bg-white shadow p-0.5">
                 <img
                   src={aquaSlashLogo}
                   alt="Aqua Slash Swim Book Logo"
@@ -364,63 +398,49 @@ function MainComicStoryApp() {
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="font-bangers text-lg sm:text-2xl tracking-wider text-black">
+                  <span className="font-display text-base sm:text-xl font-bold tracking-wide text-white">
                     AQUA SLASH
                   </span>
-                  <span className="rounded bg-black px-1.5 sm:px-2 py-0.2 sm:py-0.5 font-bangers text-[11px] sm:text-sm tracking-wider text-yellow-300 shadow-[1px_1px_0_rgba(0,0,0,0.25)]">
+                  <span className="rounded-md bg-cyan-400/20 border border-cyan-300/40 px-1.5 py-0.5 text-[10px] sm:text-xs font-black tracking-wider text-cyan-200">
                     SWIM BOOK
                   </span>
                 </div>
-                <p className="hidden md:block font-comic text-[11px] font-bold text-slate-800 leading-none mt-0.5">
-                  Primary Swimming Platform & Journey
+                <p className="hidden md:block text-[10px] font-bold text-sky-200 leading-none mt-0.5">
+                  Home · Swim Book · Swim Library · Resources
                 </p>
               </div>
-            </div>
+            </button>
 
-            {/* Desktop Navigation (in center/right on md+) */}
-            <div className="hidden md:flex items-center gap-2 rounded-2xl border-3 border-black bg-white p-1 shadow-[3px_3px_0_#000]">
-              <button
-                onClick={() => {
-                  comicAudio.playPageFlip();
-                  stopSpeaking();
-                  setIsNarrating(false);
-                  setMainTab("book");
-                  window.history.replaceState(null, "", "#swim-book");
-                }}
-                className={`flex items-center gap-2 rounded-xl px-4 py-1.5 font-bangers text-sm lg:text-base tracking-wider transition cursor-pointer ${
-                  mainTab === "book"
-                    ? "bg-cyan-400 text-black border-2 border-black shadow-[2px_2px_0_#000]"
-                    : "text-slate-700 hover:text-black hover:bg-slate-100"
-                }`}
-              >
-                <span>🏊 1. SWIM BOOK</span>
-                {mainTab === "book" && (
-                  <span className="rounded bg-black px-1.5 py-0.2 text-[10px] font-comic font-black text-white">
-                    MAIN
-                  </span>
-                )}
-              </button>
-
-              <button
-                onClick={() => {
-                  comicAudio.playPageFlip();
-                  stopSpeaking();
-                  setIsNarrating(false);
-                  setMainTab("library");
-                  window.history.replaceState(null, "", "#swim-library");
-                }}
-                className={`flex items-center gap-2 rounded-xl px-4 py-1.5 font-bangers text-sm lg:text-base tracking-wider transition cursor-pointer ${
-                  mainTab === "library"
-                    ? "bg-yellow-400 text-black border-2 border-black shadow-[2px_2px_0_#000]"
-                    : "text-slate-700 hover:text-black hover:bg-slate-100"
-                }`}
-              >
-                <span>📚 2. SWIM LIBRARY</span>
-                <span className="rounded bg-sky-200 border border-black/40 px-1.5 py-0.2 text-[10px] font-comic font-bold text-slate-800">
-                  RESOURCES
-                </span>
-              </button>
-            </div>
+            {/* Desktop 4-Tab Navigation */}
+            <nav
+              aria-label="Primary sections"
+              className="hidden md:flex items-center gap-1 rounded-2xl border border-cyan-300/25 bg-[#041838]/75 p-1 backdrop-blur-md"
+            >
+              {(
+                [
+                  { key: "home", label: "🏠 Home" },
+                  { key: "book", label: "📘 Swim Book" },
+                  { key: "library", label: "🎬 Swim Library" },
+                  { key: "resources", label: "📚 Resources" },
+                ] as { key: MainTab; label: string }[]
+              ).map((t) => {
+                const active = mainTab === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => navigateMainTab(t.key)}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs lg:text-sm font-extrabold tracking-wide transition cursor-pointer ${
+                      active
+                        ? "bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06214a] shadow-md"
+                        : "text-sky-100 hover:bg-white/10 hover:text-white"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </nav>
 
             {/* Right Controls: Fullscreen (if on comic) + Sound + Lock */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -428,7 +448,7 @@ function MainComicStoryApp() {
                 <button
                   onClick={toggleFullScreen}
                   title="Full-Screen Reading Mode"
-                  className="rounded-xl border-2 border-black bg-black px-2 sm:px-2.5 py-1 sm:py-1.5 font-bangers text-xs sm:text-sm text-yellow-300 shadow-[2px_2px_0_#000] hover:bg-slate-800 cursor-pointer flex items-center gap-1"
+                  className="rounded-xl border border-cyan-300/40 bg-cyan-400/20 px-2 sm:px-2.5 py-1 sm:py-1.5 text-xs font-extrabold text-cyan-200 hover:bg-cyan-400/30 cursor-pointer flex items-center gap-1"
                 >
                   <Maximize className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">FULLSCREEN</span>
@@ -438,7 +458,7 @@ function MainComicStoryApp() {
               <button
                 onClick={toggleSound}
                 aria-label={isMuted ? "Unmute Audio" : "Mute Audio"}
-                className="rounded-xl border-2 border-black bg-white p-1.5 sm:p-2 text-black shadow-[2px_2px_0_#000] hover:bg-slate-100 cursor-pointer"
+                className="rounded-xl border border-white/20 bg-white/10 p-1.5 sm:p-2 text-white hover:bg-white/20 cursor-pointer transition"
               >
                 {isMuted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
               </button>
@@ -447,7 +467,7 @@ function MainComicStoryApp() {
                 <button
                   onClick={openLoginModal}
                   title="Admin Login"
-                  className="rounded-xl border-2 border-black bg-white px-2 sm:px-2.5 py-1 sm:py-1.5 text-slate-800 shadow-[2px_2px_0_#000] hover:bg-yellow-200 cursor-pointer flex items-center gap-1 font-comic text-xs font-bold"
+                  className="rounded-xl border border-white/20 bg-white/10 px-2 sm:px-2.5 py-1 sm:py-1.5 text-white hover:bg-white/20 cursor-pointer flex items-center gap-1 text-xs font-extrabold transition"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Admin</span>
@@ -456,7 +476,7 @@ function MainComicStoryApp() {
                 <button
                   onClick={logout}
                   title="Lock & Exit Admin"
-                  className="rounded-xl border-2 border-black bg-rose-500 px-2 sm:px-2.5 py-1 sm:py-1.5 text-white shadow-[2px_2px_0_#000] hover:bg-rose-600 cursor-pointer flex items-center gap-1 font-comic text-xs font-bold"
+                  className="rounded-xl border border-rose-300/40 bg-rose-500 px-2 sm:px-2.5 py-1 sm:py-1.5 text-white hover:bg-rose-600 cursor-pointer flex items-center gap-1 text-xs font-extrabold transition"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Lock</span>
@@ -465,72 +485,58 @@ function MainComicStoryApp() {
             </div>
           </div>
 
-          {/* Mobile Main Tab Switcher (Visible only on < md) */}
-          <div className="grid grid-cols-2 gap-1.5 pt-1.5 md:hidden">
-            <button
-              onClick={() => {
-                comicAudio.playPageFlip();
-                stopSpeaking();
-                setIsNarrating(false);
-                setMainTab("book");
-                window.history.replaceState(null, "", "#swim-book");
-              }}
-              className={`flex items-center justify-center gap-1 rounded-xl py-1.5 px-2 font-bangers text-xs tracking-wider transition cursor-pointer border-2 border-black ${
-                mainTab === "book"
-                  ? "bg-cyan-400 text-black shadow-[2px_2px_0_#000]"
-                  : "bg-white/80 text-slate-800"
-              }`}
-            >
-              <span>🏊 1. SWIM BOOK</span>
-              {mainTab === "book" && (
-                <span className="rounded bg-black px-1 py-0.2 text-[9px] font-comic font-black text-white">
-                  MAIN
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => {
-                comicAudio.playPageFlip();
-                stopSpeaking();
-                setIsNarrating(false);
-                setMainTab("library");
-                window.history.replaceState(null, "", "#swim-library");
-              }}
-              className={`flex items-center justify-center gap-1 rounded-xl py-1.5 px-2 font-bangers text-xs tracking-wider transition cursor-pointer border-2 border-black ${
-                mainTab === "library"
-                  ? "bg-yellow-400 text-black shadow-[2px_2px_0_#000]"
-                  : "bg-white/80 text-slate-800"
-              }`}
-            >
-              <span>📚 2. SWIM LIBRARY</span>
-            </button>
-          </div>
+          {/* Mobile 4-Tab Switcher (Visible only on < md) */}
+          <nav aria-label="Mobile sections" className="grid grid-cols-4 gap-1 pt-2 md:hidden">
+            {(
+              [
+                { key: "home", label: "🏠 Home" },
+                { key: "book", label: "📘 Book" },
+                { key: "library", label: "🎬 Library" },
+                { key: "resources", label: "📚 Guides" },
+              ] as { key: MainTab; label: string }[]
+            ).map((t) => {
+              const active = mainTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => navigateMainTab(t.key)}
+                  className={`rounded-xl py-1.5 px-1 text-[11px] font-extrabold transition cursor-pointer ${
+                    active
+                      ? "bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06214a] shadow"
+                      : "bg-white/10 text-sky-100 hover:bg-white/20"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         {/* Educational Resources Sub-Bar (Shown when on SWIM LIBRARY) */}
         {mainTab === "library" && (
-          <div className="border-t-2 border-black/20 bg-slate-900 px-2 sm:px-3 py-1.5 sm:py-2 text-white shadow-inner">
+          <div className="border-t border-cyan-400/20 bg-[#041838] px-2 sm:px-3 py-1.5 sm:py-2 text-white">
             <div className="mx-auto flex max-w-7xl items-center justify-between gap-2">
-              <div className="flex items-center gap-1 sm:gap-2 w-full md:w-auto">
-                <span className="font-bangers text-xs sm:text-sm tracking-wider text-yellow-300 hidden md:inline">
-                  📚 EDUCATIONAL RESOURCES:
+              <div className="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto">
+                <span className="text-xs font-extrabold tracking-wider text-cyan-300 hidden md:inline">
+                  🎬 SWIM LIBRARY:
                 </span>
-                <div className="grid grid-cols-3 gap-1 sm:flex sm:items-center sm:gap-1.5 w-full md:w-auto">
+                <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:gap-2 w-full md:w-auto">
                   <button
                     onClick={() => {
                       comicAudio.playPageFlip();
                       setLibrarySubTab("videos");
                       window.history.replaceState(null, "", "#swim-videos");
                     }}
-                    className={`flex items-center justify-center gap-1 rounded-lg border-2 border-black py-1 px-1.5 sm:px-3 font-bangers text-[11px] sm:text-sm tracking-wider transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 rounded-xl py-1 px-3 text-xs font-extrabold transition cursor-pointer ${
                       librarySubTab === "videos"
-                        ? "bg-sky-400 text-black shadow-[2px_2px_0_#000]"
-                        : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
+                        ? "bg-cyan-400 text-[#06214a] shadow"
+                        : "bg-white/10 text-sky-100 hover:bg-white/20"
                     }`}
                   >
-                    <Film className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    <span>VIDEOS</span>
+                    <Film className="w-3.5 h-3.5" />
+                    <span>Videos</span>
                   </button>
 
                   <button
@@ -539,36 +545,20 @@ function MainComicStoryApp() {
                       setLibrarySubTab("comics");
                       window.history.replaceState(null, "", "#swim-comics");
                     }}
-                    className={`flex items-center justify-center gap-1 rounded-lg border-2 border-black py-1 px-1.5 sm:px-3 font-bangers text-[11px] sm:text-sm tracking-wider transition cursor-pointer ${
+                    className={`flex items-center justify-center gap-1 rounded-xl py-1 px-3 text-xs font-extrabold transition cursor-pointer ${
                       librarySubTab === "comics"
-                        ? "bg-yellow-400 text-black shadow-[2px_2px_0_#000]"
-                        : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
+                        ? "bg-cyan-400 text-[#06214a] shadow"
+                        : "bg-white/10 text-sky-100 hover:bg-white/20"
                     }`}
                   >
-                    <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    <span>COMICS (59P)</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      comicAudio.playPageFlip();
-                      setLibrarySubTab("resources");
-                      window.history.replaceState(null, "", "#swim-resources");
-                    }}
-                    className={`flex items-center justify-center gap-1 rounded-lg border-2 border-black py-1 px-1.5 sm:px-3 font-bangers text-[11px] sm:text-sm tracking-wider transition cursor-pointer ${
-                      librarySubTab === "resources"
-                        ? "bg-emerald-400 text-black shadow-[2px_2px_0_#000]"
-                        : "bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white"
-                    }`}
-                  >
-                    <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                    <span>TECHNIQUES</span>
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>Swim Comics (59P)</span>
                   </button>
                 </div>
               </div>
 
-              <div className="font-comic text-xs font-bold text-slate-300 hidden md:block">
-                Aqua Slash Swim Book · Section 2: Educational Resources
+              <div className="text-xs font-semibold text-sky-200 hidden md:block">
+                Swipe left/right or use tabs to switch screens
               </div>
             </div>
           </div>
@@ -642,28 +632,38 @@ function MainComicStoryApp() {
         )}
       </header>
 
-      {/* ========================================================
-          1. MAIN APPLICATION: AQUA SLASH SWIM BOOK
-             Contains Student Dashboard, Progress, 3D Pool & Glass,
-             108 Drops Curriculum, Programs & Feedback
-         ======================================================== */}
-      {mainTab === "book" && (
-        <SwimBookDashboard onOpenLibrary={() => setMainTab("library")} />
+      {/* 0. HOME SCREEN (Opens first on launch) */}
+      {mainTab === "home" && (
+        <HomeScreen
+          onNavigateTab={navigateMainTab}
+          onOpenComics={() => {
+            setLibrarySubTab("comics");
+            navigateMainTab("library");
+          }}
+        />
       )}
 
-      {/* ========================================================
-          2. EDUCATIONAL RESOURCES: SWIM LIBRARY SECTION
-         ======================================================== */}
-      {/* 2a. Swim Videos (1080p Video Library & Google Drive sync) */}
+      {/* 1. MAIN APPLICATION: AQUA SLASH SWIM BOOK */}
+      {mainTab === "book" && (
+        <SwimBookDashboard onOpenLibrary={() => navigateMainTab("library")} />
+      )}
+
+      {/* 2. SWIM LIBRARY (Videos & Comics) */}
       {mainTab === "library" && librarySubTab === "videos" && (
         <SwimVideoDashboard />
       )}
 
-      {/* 2b. Technique Demonstrations & Water Safety Education */}
-      {mainTab === "library" && librarySubTab === "resources" && (
+      {/* 3. RESOURCES (Technique Demonstrations & Water Safety Education) */}
+      {mainTab === "resources" && (
         <SwimLearningResources
-          onGoVideos={() => setLibrarySubTab("videos")}
-          onGoComics={() => setLibrarySubTab("comics")}
+          onGoVideos={() => {
+            setLibrarySubTab("videos");
+            navigateMainTab("library");
+          }}
+          onGoComics={() => {
+            setLibrarySubTab("comics");
+            navigateMainTab("library");
+          }}
         />
       )}
 

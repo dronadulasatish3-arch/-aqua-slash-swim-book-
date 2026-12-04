@@ -29,6 +29,7 @@ var SHEETS = {
   STUDENTS: 'Students',
   USER_DETAILS: 'User Details',
   AI_CHATS: 'AquaCoach AI Chats',
+  HOME_CONFIG: 'Home Config',
   LOGINS: 'Login Activity',
   ATTENDANCE: 'Attendance',
   FEEDBACK: 'Student Feedback',
@@ -48,6 +49,9 @@ var HEADERS = {
   AI_CHATS: [
     'Timestamp', 'Student ID', 'Student Name', 'Email', 'Phone Number',
     'Current Level', 'User Question', 'AI Answer', 'Source'
+  ],
+  HOME_CONFIG: [
+    'Key', 'JSON Value', 'Updated At'
   ],
   LOGINS: [
     'Timestamp', 'Student ID', 'Student Name', 'Login Identifier', 'Method', 'Status'
@@ -143,6 +147,12 @@ function handleAction_(action, p) {
 
       case 'LIST_AI_CHATS':
         return handleListAiChats_(p);
+
+      case 'GET_HOME_CONFIG':
+        return handleGetHomeConfig_();
+
+      case 'SAVE_HOME_CONFIG':
+        return handleSaveHomeConfig_(p);
 
       case 'LIST':
       case 'LIST_MEDIA':
@@ -777,6 +787,43 @@ function handleListAiChats_(p) {
     });
   }
   return { success: true, chats: chats.reverse() };
+}
+
+function handleGetHomeConfig_() {
+  var sheet = ensureSheet_(SHEETS.HOME_CONFIG, HEADERS.HOME_CONFIG);
+  var data = sheet.getDataRange().getValues();
+  for (var r = 1; r < data.length; r++) {
+    if (String(data[r][0]) === 'home_config_v3' && data[r][1]) {
+      try {
+        return { success: true, config: JSON.parse(String(data[r][1])) };
+      } catch (err) {
+        return { success: false, error: 'Invalid stored home config' };
+      }
+    }
+  }
+  return { success: true, config: null };
+}
+
+function handleSaveHomeConfig_(p) {
+  var sheet = ensureSheet_(SHEETS.HOME_CONFIG, HEADERS.HOME_CONFIG);
+  var data = sheet.getDataRange().getValues();
+  var now = Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm:ss');
+  var jsonStr = typeof p.config === 'string' ? p.config : JSON.stringify(p.config || {});
+
+  var foundRow = -1;
+  for (var r = 1; r < data.length; r++) {
+    if (String(data[r][0]) === 'home_config_v3') {
+      foundRow = r + 1;
+      break;
+    }
+  }
+
+  if (foundRow > 1) {
+    sheet.getRange(foundRow, 1, 1, 3).setValues([['home_config_v3', jsonStr, now]]);
+  } else {
+    sheet.appendRow(['home_config_v3', jsonStr, now]);
+  }
+  return { success: true, message: 'Home screen config saved to Google Sheets.' };
 }
 
 // ==========================================

@@ -217,4 +217,12 @@ export const api = {
   }) => {
     return call('LOG_AI_CHAT', { ...p });
   },
+
+  getHomeConfig: async () => {
+    return call<{ config: unknown }>('GET_HOME_CONFIG');
+  },
+
+  saveHomeConfig: async (config: unknown) => {
+    return call('SAVE_HOME_CONFIG', { config });
+  },
 };
