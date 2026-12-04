@@ -327,10 +327,10 @@ export function HomeScreen({
   const activeImage = banner.images[slideIdx % Math.max(1, banner.images.length)] || '';
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#06214a] via-[#0b3b75] to-[#f0f9ff] pb-24">
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 pt-5 space-y-8">
+    <div className="min-h-screen bg-gradient-to-b from-[#06214a] via-[#0b3b75] to-[#e0f2fe] pb-20 sm:pb-24">
+      <div className="mx-auto max-w-6xl px-3 sm:px-6 pt-3 sm:pt-5 space-y-4 sm:space-y-7">
         {saveMsg && (
-          <div className="rounded-2xl bg-emerald-500 text-white px-4 py-2.5 text-xs font-black text-center shadow-lg">
+          <div className="rounded-xl sm:rounded-2xl bg-emerald-500 text-white px-4 py-2.5 text-xs font-black text-center shadow-lg">
             {saveMsg}
           </div>
         )}
@@ -338,7 +338,7 @@ export function HomeScreen({
         {/* ═══════════════════════════════════════════════════════
             1. EDITABLE DISPLAY IMAGE(S) / HERO POSTER
             ═══════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden rounded-[28px] border border-cyan-300/35 bg-[#041838] text-white shadow-2xl">
+        <section className="relative overflow-hidden rounded-2xl sm:rounded-[28px] border border-cyan-300/35 bg-[#041838] text-white shadow-2xl">
           {isAdmin && (
             <button
               type="button"
@@ -346,9 +346,9 @@ export function HomeScreen({
                 setBannerDraft(banner);
                 setEditingBanner((v) => !v);
               }}
-              className="absolute top-3 right-3 z-20 rounded-xl bg-white/95 hover:bg-white px-3 py-1.5 text-xs font-black text-[#06214a] shadow-lg cursor-pointer"
+              className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 rounded-xl bg-white/95 hover:bg-white px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-black text-[#06214a] shadow-lg cursor-pointer"
             >
-              {editingBanner ? '✕ Close Editor' : '✏️ Edit Display & Photos'}
+              {editingBanner ? '✕ Close Editor' : '✏️ Edit Display'}
             </button>
           )}
 
@@ -357,79 +357,84 @@ export function HomeScreen({
               <img
                 src={activeImage}
                 alt={banner.title}
-                className="w-full max-h-[460px] object-cover"
+                className="w-full min-h-[250px] max-h-[320px] sm:min-h-[340px] sm:max-h-[460px] object-cover"
               />
               {banner.images.length > 1 && (
                 <>
                   <button
                     type="button"
                     onClick={() => setSlideIdx((i) => (i - 1 + banner.images.length) % banner.images.length)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-black/55 text-white font-black hover:bg-black/80 cursor-pointer"
+                    className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-black/55 text-white font-black hover:bg-black/80 cursor-pointer"
                   >
                     ‹
                   </button>
                   <button
                     type="button"
                     onClick={() => setSlideIdx((i) => (i + 1) % banner.images.length)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 h-9 w-9 rounded-full bg-black/55 text-white font-black hover:bg-black/80 cursor-pointer"
+                    className="absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 z-10 h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-black/55 text-white font-black hover:bg-black/80 cursor-pointer"
                   >
                     ›
                   </button>
                 </>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06214a]/95 via-[#06214a]/35 to-transparent" />
-              <div className="absolute bottom-0 inset-x-0 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#06214a] via-[#06214a]/50 to-transparent" />
+              <div className="absolute bottom-0 inset-x-0 p-4 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
                 <div>
-                  <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-cyan-200">
+                  <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
                     {banner.badge}
                   </span>
-                  <h1 className="mt-2 font-display text-2xl sm:text-4xl font-bold text-white leading-tight">
+                  <h1 className="mt-1.5 sm:mt-2 font-display text-xl sm:text-4xl font-bold text-white leading-tight">
                     {banner.title}
                   </h1>
-                  <p className="mt-1 text-xs sm:text-sm text-sky-100 max-w-2xl">
+                  <p className="mt-1 text-xs sm:text-sm text-sky-100 max-w-2xl line-clamp-2 sm:line-clamp-none">
                     {banner.subtitle}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('book')}
-                  className="shrink-0 rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-5 py-3 text-xs sm:text-sm font-black text-[#06214a] shadow-lg hover:brightness-105 cursor-pointer"
+                  className="w-full sm:w-auto shrink-0 rounded-xl sm:rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-black text-[#06214a] shadow-lg hover:brightness-105 cursor-pointer"
                 >
                   {banner.ctaLabel || '🏊 Open Swim Book →'}
                 </button>
               </div>
             </div>
           ) : (
-            <div className="relative p-6 sm:p-10 bg-gradient-to-br from-[#06214a] via-[#0a336e] to-[#0284c7]">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="relative p-4 sm:p-10 bg-gradient-to-br from-[#06214a] via-[#0a336e] to-[#0284c7]">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
                 <div className="max-w-2xl">
-                  <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-cyan-200">
-                    {banner.badge}
-                  </span>
-                  <h1 className="mt-3 font-display text-3xl sm:text-5xl font-bold text-white leading-tight">
+                  <div className="flex items-center justify-between gap-3 md:block">
+                    <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
+                      {banner.badge}
+                    </span>
+                    <div className="md:hidden shrink-0 grid h-12 w-12 place-items-center rounded-xl bg-white p-1.5 shadow-lg">
+                      <img src={aquaSlashLogo} alt="Aqua Slash" className="h-full w-full object-contain" />
+                    </div>
+                  </div>
+                  <h1 className="mt-2.5 sm:mt-3 font-display text-2xl sm:text-5xl font-bold text-white leading-tight">
                     {banner.title}
                   </h1>
-                  <p className="mt-2.5 text-sm sm:text-base text-sky-100 leading-relaxed">
+                  <p className="mt-2 text-xs sm:text-base text-sky-100 leading-relaxed">
                     {banner.subtitle}
                   </p>
-                  <div className="mt-5 flex flex-wrap gap-3">
+                  <div className="mt-4 sm:mt-5 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => onNavigateTab('book')}
-                      className="rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-5 py-3 text-xs sm:text-sm font-black text-[#06214a] shadow-lg hover:brightness-105 cursor-pointer"
+                      className="rounded-xl sm:rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-black text-[#06214a] shadow-lg hover:brightness-105 cursor-pointer text-center"
                     >
                       {banner.ctaLabel || '🏊 Open Swim Book →'}
                     </button>
                     <button
                       type="button"
                       onClick={() => onNavigateTab('library')}
-                      className="rounded-2xl border border-white/30 bg-white/10 px-5 py-3 text-xs sm:text-sm font-extrabold text-white hover:bg-white/20 cursor-pointer"
+                      className="rounded-xl sm:rounded-2xl border border-white/30 bg-white/10 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-extrabold text-white hover:bg-white/20 cursor-pointer text-center"
                     >
-                      🎬 Watch Swim Library
+                      🎬 Swim Library
                     </button>
                   </div>
                 </div>
-                <div className="shrink-0 grid h-28 w-28 sm:h-36 sm:w-36 place-items-center rounded-3xl bg-white p-3 shadow-2xl mx-auto md:mx-0">
+                <div className="hidden md:grid shrink-0 h-36 w-36 place-items-center rounded-3xl bg-white p-3 shadow-2xl">
                   <img src={aquaSlashLogo} alt="Aqua Slash" className="h-full w-full object-contain" />
                 </div>
               </div>
@@ -570,21 +575,31 @@ export function HomeScreen({
         </section>
 
         {/* ═══════════════════════════════════════════════════════
-            2. OFFICIAL AQUA SLASH FEE PLANS (Open to see · Editable)
+            2. OFFICIAL AQUA SLASH FEE PLANS (Hidden until "Open to See" · Editable)
             ═══════════════════════════════════════════════════════ */}
-        <section className="rounded-[28px] bg-white p-4 sm:p-7 shadow-xl ring-1 ring-sky-100 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-center sm:text-left">
-              <span className="inline-block rounded-full bg-[#06214a] px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
-                Aqua Slash
-              </span>
-              <h2 className="mt-1.5 font-display text-2xl sm:text-3xl font-black uppercase text-[#06214a]">
-                {feePlans.sectionTitle}
-              </h2>
-              <p className="text-xs font-bold text-slate-500">{feePlans.sectionSubtitle}</p>
+        <section className="rounded-2xl sm:rounded-[28px] bg-white p-4 sm:p-7 shadow-xl ring-1 ring-sky-100 space-y-4 sm:space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 w-full sm:w-auto">
+              <div className="text-left min-w-0">
+                <span className="inline-block rounded-full bg-[#06214a] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
+                  Aqua Slash
+                </span>
+                <h2 className="mt-1 font-display text-lg sm:text-3xl font-black uppercase text-[#06214a] leading-tight">
+                  {feePlans.sectionTitle}
+                </h2>
+                <p className="text-[11px] sm:text-xs font-bold text-slate-500">{feePlans.sectionSubtitle}</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowFeePlans((v) => !v)}
+                className="sm:hidden shrink-0 rounded-xl bg-gradient-to-r from-[#06214a] to-[#0b4a8f] px-3.5 py-2.5 text-[11px] font-black text-cyan-200 shadow-sm cursor-pointer transition flex items-center gap-1"
+              >
+                {showFeePlans ? '▲ Hide' : '👁️ Open to See'}
+              </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden sm:flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowFeePlans((v) => !v)}
@@ -606,6 +621,19 @@ export function HomeScreen({
                 </button>
               )}
             </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFeeDraft(feePlans);
+                  setEditingPlans((v) => !v);
+                }}
+                className="sm:hidden w-full rounded-xl bg-[#06214a] hover:bg-sky-800 px-3.5 py-2 text-xs font-black text-white cursor-pointer transition"
+              >
+                {editingPlans ? '✕ Cancel Edit' : '✏️ Edit Fee Plans & Lines'}
+              </button>
+            )}
           </div>
 
           {isAdmin && editingPlans ? (
@@ -1078,15 +1106,25 @@ export function HomeScreen({
         {/* ═══════════════════════════════════════════════════════
             3. SWIMMING VIDEOS (Coach can upload own videos to show)
             ═══════════════════════════════════════════════════════ */}
-        <section className="rounded-[28px] bg-white p-5 sm:p-7 shadow-xl ring-1 ring-sky-100">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-[0.22em] text-sky-600">
-                Pool Showcase & Drills
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#06214a]">
-                Swimming Videos
-              </h2>
+        <section className="rounded-2xl sm:rounded-[28px] bg-white p-4 sm:p-7 shadow-xl ring-1 ring-sky-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5">
+            <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
+              <div className="min-w-0">
+                <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] text-sky-600">
+                  Pool Showcase & Drills
+                </p>
+                <h2 className="font-display text-lg sm:text-3xl font-bold text-[#06214a] leading-tight">
+                  Swimming Videos
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab('library')}
+                className="sm:hidden shrink-0 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-2 text-[11px] font-extrabold text-[#06214a] cursor-pointer"
+              >
+                Library →
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
@@ -1094,7 +1132,7 @@ export function HomeScreen({
                 <button
                   type="button"
                   onClick={() => setShowUploadModal(true)}
-                  className="rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:brightness-105 px-4 py-2 text-xs font-black text-white shadow cursor-pointer"
+                  className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:brightness-105 px-4 py-2 text-xs font-black text-white shadow cursor-pointer"
                 >
                   ➕ Upload My Video
                 </button>
@@ -1102,7 +1140,7 @@ export function HomeScreen({
               <button
                 type="button"
                 onClick={() => onNavigateTab('library')}
-                className="rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3.5 py-2 text-xs font-extrabold text-[#06214a] cursor-pointer"
+                className="hidden sm:inline-flex rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3.5 py-2 text-xs font-extrabold text-[#06214a] cursor-pointer"
               >
                 All Library Videos →
               </button>
@@ -1110,9 +1148,9 @@ export function HomeScreen({
           </div>
 
           {videos.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-sky-200 bg-sky-50/50 p-8 text-center">
-              <p className="text-sm font-bold text-slate-600">
-                No showcase videos yet. {isAdmin ? 'Click "➕ Upload My Video" to add your first swimming video!' : 'Check Swim Library for technique videos.'}
+            <div className="rounded-xl sm:rounded-2xl border border-dashed border-sky-200 bg-sky-50/50 p-4 sm:p-7 text-center">
+              <p className="text-xs sm:text-sm font-bold text-slate-600">
+                No showcase videos yet. {isAdmin ? 'Tap "➕ Upload My Video" to add your first swimming video!' : 'Check Swim Library for technique videos.'}
               </p>
             </div>
           ) : (
@@ -1175,10 +1213,10 @@ export function HomeScreen({
           )}
         </section>
 
-        <p className="text-center text-xs font-bold text-slate-600">
-          💡 Swipe left or right anywhere (or use the top tabs) to move between{' '}
+        <div className="rounded-xl bg-white/80 backdrop-blur px-3.5 py-2.5 text-center text-[11px] sm:text-xs font-bold text-slate-600 shadow-xs ring-1 ring-sky-100">
+          💡 Swipe left or right anywhere (or tap the top tabs) to switch between{' '}
           <strong className="text-[#06214a]">Home · Swim Book · Swim Library · Resources</strong>
-        </p>
+        </div>
       </div>
 
       {/* ── INLINE VIDEO PLAYER MODAL ── */}
