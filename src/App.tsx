@@ -27,6 +27,9 @@ import { SwimVideoDashboard } from "./components/SwimVideoDashboard";
 
 // Dashboard 3: Swim Learning Resources & Technique Demonstrations
 import { SwimLearningResources } from "./components/SwimLearningResources";
+import WorkshopSection from "./workshop/WorkshopSection";
+import { AquaCoachBot } from "./components/AquaCoachBot";
+import { useIdentity } from "./lib/identity";
 import { AppUpdateBanner } from "./components/AppUpdateBanner";
 import { getSoundEnabled, setSoundEnabled, useSoundOn } from "./lib/sound";
 
@@ -50,10 +53,10 @@ import {
   Minimize,
 } from "lucide-react";
 
-export type MainTab = "home" | "book" | "library" | "resources";
+export type MainTab = "home" | "book" | "library" | "resources" | "workshop";
 type LibrarySubTab = "videos" | "comics";
 type StoryEdition = "illustrated" | "vector";
-const MAIN_TAB_ORDER: MainTab[] = ["home", "book", "library", "resources"];
+const MAIN_TAB_ORDER: MainTab[] = ["home", "book", "library", "resources", "workshop"];
 
 function VectorCover({
   onStart,
@@ -141,10 +144,12 @@ function MainComicStoryApp() {
     openLoginModal,
     logout,
   } = useAdmin();
+  const { student } = useIdentity();
 
-  // Main Navigation: 'home' | 'book' | 'library' | 'resources' (opens Home Screen first)
+  // Main Navigation: 'home' | 'book' | 'library' | 'resources' | 'workshop' (opens Home Screen first)
   const [mainTab, setMainTab] = useState<MainTab>(() => {
     const h = (typeof window !== "undefined" ? window.location.hash : "").toLowerCase();
+    if (h.includes("workshop")) return "workshop";
     if (h.includes("resources") || h.includes("safety") || h.includes("technique")) return "resources";
     if (h.includes("library") || h.includes("video") || h.includes("comic")) return "library";
     if (h.includes("swim-book") || h.includes("book")) return "book";
@@ -168,6 +173,7 @@ function MainComicStoryApp() {
       book: "#swim-book",
       library: "#swim-library",
       resources: "#resources",
+      workshop: "#workshop",
     };
     window.history.replaceState(null, "", hashMap[tab]);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -411,7 +417,7 @@ function MainComicStoryApp() {
               </div>
             </button>
 
-            {/* Desktop 4-Tab Navigation */}
+            {/* Desktop 5-Tab Navigation */}
             <nav
               aria-label="Primary sections"
               className="hidden md:flex items-center gap-1 rounded-2xl border border-cyan-300/25 bg-[#041838]/75 p-1 backdrop-blur-md"
@@ -422,6 +428,7 @@ function MainComicStoryApp() {
                   { key: "book", label: "📘 Swim Book" },
                   { key: "library", label: "🎬 Swim Library" },
                   { key: "resources", label: "📚 Resources" },
+                  { key: "workshop", label: "🛠️ Workshop" },
                 ] as { key: MainTab; label: string }[]
               ).map((t) => {
                 const active = mainTab === t.key;
@@ -485,14 +492,15 @@ function MainComicStoryApp() {
             </div>
           </div>
 
-          {/* Mobile 4-Tab Switcher (Visible only on < md) */}
-          <nav aria-label="Mobile sections" className="grid grid-cols-4 gap-1 pt-2 md:hidden">
+          {/* Mobile 5-Tab Switcher (Visible only on < md) */}
+          <nav aria-label="Mobile sections" className="grid grid-cols-5 gap-1 pt-2 md:hidden">
             {(
               [
                 { key: "home", label: "🏠 Home" },
                 { key: "book", label: "📘 Book" },
                 { key: "library", label: "🎬 Library" },
                 { key: "resources", label: "📚 Guides" },
+                { key: "workshop", label: "🛠️ Workshop" },
               ] as { key: MainTab; label: string }[]
             ).map((t) => {
               const active = mainTab === t.key;
@@ -501,7 +509,7 @@ function MainComicStoryApp() {
                   key={t.key}
                   type="button"
                   onClick={() => navigateMainTab(t.key)}
-                  className={`rounded-xl py-1.5 px-1 text-[11px] font-extrabold transition cursor-pointer ${
+                  className={`rounded-xl py-1.5 px-0.5 text-[10px] font-extrabold transition cursor-pointer truncate ${
                     active
                       ? "bg-gradient-to-r from-cyan-400 to-sky-400 text-[#06214a] shadow"
                       : "bg-white/10 text-sky-100 hover:bg-white/20"
@@ -665,6 +673,14 @@ function MainComicStoryApp() {
             navigateMainTab("library");
           }}
         />
+      )}
+
+      {/* 4. WORKSHOP (3D Interactive Water-Safety Series) */}
+      {mainTab === "workshop" && <WorkshopSection />}
+
+      {/* Aqua AI Bot on Home, Library, Resources & Workshop (Swim Book renders its own) */}
+      {mainTab !== "book" && (
+        <AquaCoachBot student={student} onNavigate={() => navigateMainTab("book")} />
       )}
 
       {/* 2c. Swim Comics: Illustrated Edition */}

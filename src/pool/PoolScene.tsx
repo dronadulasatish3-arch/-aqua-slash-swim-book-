@@ -419,6 +419,33 @@ export function PoolScene(props: Props) {
   return (
     <div className="overflow-hidden rounded-[28px] bg-[#06214a] shadow-2xl shadow-sky-900/30 ring-1 ring-white/10">
       {top}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#06214a] px-3.5 py-2.5 text-white sm:px-5 sm:py-3">
+        <div className="min-w-0">
+          {mode === 'skill' ? (
+            <>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
+                Pool Level {lvl.id} · {lvl.name}
+              </p>
+              <p className="font-display text-sm font-semibold sm:text-lg truncate">
+                💧 Drop {skill.id} — {skill.name}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
+                {inPondChain ? '🌿 Pond Journey' : `Pool Level ${level} · ${getLevel(level).name}`}
+              </p>
+              <p className="font-display text-sm font-semibold sm:text-lg truncate">
+                {seg?.icon} Student: {STATE_LABEL[studentState]}
+              </p>
+            </>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-white/90 px-3 py-1 text-[10px] font-bold text-[#06214a] shadow sm:text-xs">🎥 {cam.name}</span>
+          {mode === 'skill' && status}
+        </div>
+      </div>
       <div className="relative aspect-[4/3] w-full sm:aspect-[16/9] lg:aspect-[1000/500]">
         <svg viewBox="0 0 1000 520" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" role="img" aria-label={ariaText}>
           <defs>
@@ -690,34 +717,6 @@ export function PoolScene(props: Props) {
           })()}
         </svg>
 
-        {/* overlays */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:p-4">
-          <div className="rounded-2xl bg-[#06214a]/80 px-3 py-2 text-white shadow-lg backdrop-blur sm:px-4">
-            {mode === 'skill' ? (
-              <>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
-                  Pool Level {lvl.id} · {lvl.name}
-                </p>
-                <p className="font-display text-sm font-semibold sm:text-lg">
-                  💧 Drop {skill.id} — {skill.name}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
-                  {inPondChain ? '🌿 Pond Journey' : `Pool Level ${level} · ${getLevel(level).name}`}
-                </p>
-                <p className="font-display text-sm font-semibold sm:text-lg">
-                  {seg?.icon} Student: {STATE_LABEL[studentState]}
-                </p>
-              </>
-            )}
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <span className="rounded-full bg-white/85 px-3 py-1 text-[10px] font-bold text-[#06214a] shadow sm:text-xs">🎥 {cam.name}</span>
-            {mode === 'skill' && status}
-          </div>
-        </div>
         {mode === 'skill' && cam.split && (
           <>
             <span className="pointer-events-none absolute left-3 top-[calc(50%-34px)] rounded-full bg-white/80 px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-sky-800 shadow">▲ ABOVE WATER</span>

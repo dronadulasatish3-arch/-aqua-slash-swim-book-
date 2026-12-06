@@ -177,6 +177,25 @@ export function PondScene({
 
   return (
     <div className="relative overflow-hidden rounded-[28px] bg-[#06214a] shadow-2xl ring-1 ring-sky-900/40">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#06214a] px-3.5 py-2.5 text-white sm:px-5 sm:py-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
+            Pond Stage · Level {skill.level} · Drop {skill.id} of 18
+          </p>
+          <p className="font-display text-xs sm:text-sm font-bold text-white leading-snug truncate">
+            {skill.name}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-cyan-400/20 px-3 py-1 text-[11px] font-black uppercase text-cyan-200 border border-cyan-400/30">
+            🏊 Pool Demonstration
+          </span>
+          <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-extrabold text-white">
+            {cam.name}
+          </span>
+        </div>
+      </div>
       <div className="relative aspect-[16/9] w-full min-h-[290px] max-h-[500px]">
         <svg
           viewBox="0 0 1000 520"
@@ -311,27 +330,6 @@ export function PondScene({
               })()}
           </g>
         </svg>
-
-        {/* Top Overlay Badge */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:p-4">
-          <div className="rounded-2xl bg-[#06214a]/85 px-3 py-2 text-white shadow-xl backdrop-blur-md border border-cyan-400/30">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
-              Pond Stage · Level {skill.level} · Drop {skill.id} of 18
-            </p>
-            <p className="font-display text-xs sm:text-sm font-bold text-white leading-snug">
-              {skill.name}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-cyan-400/20 px-3 py-1 text-[11px] font-black uppercase text-cyan-200 border border-cyan-400/30">
-              🏊 Pool Demonstration
-            </span>
-            <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-extrabold text-white">
-              {cam.name}
-            </span>
-          </div>
-        </div>
 
         {/* Bottom Cue & Phase Pill */}
         <div className="pointer-events-none absolute inset-x-0 bottom-16 flex items-center justify-between px-3 sm:px-5">

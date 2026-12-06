@@ -326,8 +326,21 @@ export function HomeScreen({
   const { banner, feePlans } = homeConfig;
   const activeImage = banner.images[slideIdx % Math.max(1, banner.images.length)] || '';
 
+  const snowflakes = [
+    { left: '4%', delay: '0s', dur: '7s', size: '12px', char: '❄' },
+    { left: '12%', delay: '1.8s', dur: '9s', size: '10px', char: '✦' },
+    { left: '21%', delay: '0.7s', dur: '8s', size: '14px', char: '❄' },
+    { left: '31%', delay: '3.2s', dur: '10s', size: '9px', char: '•' },
+    { left: '42%', delay: '1.1s', dur: '7.5s', size: '13px', char: '❄' },
+    { left: '53%', delay: '2.5s', dur: '9.5s', size: '11px', char: '✦' },
+    { left: '64%', delay: '0.4s', dur: '8.5s', size: '15px', char: '❄' },
+    { left: '74%', delay: '2.1s', dur: '7.2s', size: '10px', char: '•' },
+    { left: '84%', delay: '1.4s', dur: '9.2s', size: '13px', char: '❄' },
+    { left: '93%', delay: '3.0s', dur: '8.2s', size: '11px', char: '✦' },
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#06214a] via-[#0b3b75] to-[#e0f2fe] pb-20 sm:pb-24">
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-[#041838] via-[#0b3b75] to-[#e0f2fe] pb-20 sm:pb-24 font-modern">
       <div className="mx-auto max-w-6xl px-3 sm:px-6 pt-3 sm:pt-5 space-y-4 sm:space-y-7">
         {saveMsg && (
           <div className="rounded-xl sm:rounded-2xl bg-emerald-500 text-white px-4 py-2.5 text-xs font-black text-center shadow-lg">
@@ -336,9 +349,27 @@ export function HomeScreen({
         )}
 
         {/* ═══════════════════════════════════════════════════════
-            1. EDITABLE DISPLAY IMAGE(S) / HERO POSTER
+            1. EDITABLE DISPLAY IMAGE(S) / WINTER ICE HERO
             ═══════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden rounded-2xl sm:rounded-[28px] border border-cyan-300/35 bg-[#041838] text-white shadow-2xl">
+        <section className="relative overflow-hidden rounded-2xl sm:rounded-[28px] border border-cyan-200/45 bg-[#041838] text-white shadow-[0_0_45px_rgba(165,243,252,0.22)]">
+          {/* Winter Ice Frost Glow & Falling Snowflakes */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300/60 via-white/90 to-cyan-300/60 z-20" />
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
+            {snowflakes.map((f, i) => (
+              <span
+                key={i}
+                className="snowflake"
+                style={{
+                  left: f.left,
+                  animationDelay: f.delay,
+                  animationDuration: f.dur,
+                  fontSize: f.size,
+                }}
+              >
+                {f.char}
+              </span>
+            ))}
+          </div>
           {isAdmin && (
             <button
               type="button"
@@ -380,10 +411,15 @@ export function HomeScreen({
               <div className="absolute inset-0 bg-gradient-to-t from-[#06214a] via-[#06214a]/50 to-transparent" />
               <div className="absolute bottom-0 inset-x-0 p-4 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
                 <div>
-                  <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
-                    {banner.badge}
-                  </span>
-                  <h1 className="mt-1.5 sm:mt-2 font-display text-xl sm:text-4xl font-bold text-white leading-tight">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
+                      {banner.badge}
+                    </span>
+                    <span className="inline-block rounded-full bg-amber-300 px-2.5 py-0.5 sm:py-1 text-[10px] font-black uppercase tracking-widest text-[#06214a] shadow">
+                      ❄️ BETA VERSION
+                    </span>
+                  </div>
+                  <h1 className="mt-1.5 sm:mt-2 ice-title-anim text-xl sm:text-4xl font-black tracking-tight leading-tight">
                     {banner.title}
                   </h1>
                   <p className="mt-1 text-xs sm:text-sm text-sky-100 max-w-2xl line-clamp-2 sm:line-clamp-none">
@@ -404,14 +440,19 @@ export function HomeScreen({
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
                 <div className="max-w-2xl">
                   <div className="flex items-center justify-between gap-3 md:block">
-                    <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
-                      {banner.badge}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
+                        {banner.badge}
+                      </span>
+                      <span className="inline-block rounded-full bg-amber-300 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#06214a] shadow">
+                        ❄️ BETA VERSION
+                      </span>
+                    </div>
                     <div className="md:hidden shrink-0 grid h-12 w-12 place-items-center rounded-xl bg-white p-1.5 shadow-lg">
                       <img src={aquaSlashLogo} alt="Aqua Slash" className="h-full w-full object-contain" />
                     </div>
                   </div>
-                  <h1 className="mt-2.5 sm:mt-3 font-display text-2xl sm:text-5xl font-bold text-white leading-tight">
+                  <h1 className="mt-2.5 sm:mt-3 ice-title-anim text-2xl sm:text-5xl font-black tracking-tight leading-tight">
                     {banner.title}
                   </h1>
                   <p className="mt-2 text-xs sm:text-base text-sky-100 leading-relaxed">
@@ -584,7 +625,7 @@ export function HomeScreen({
                 <span className="inline-block rounded-full bg-[#06214a] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
                   Aqua Slash
                 </span>
-                <h2 className="mt-1 font-display text-lg sm:text-3xl font-black uppercase text-[#06214a] leading-tight">
+                <h2 className="mt-1 font-modern text-lg sm:text-3xl font-black tracking-tight uppercase text-[#06214a] leading-tight">
                   {feePlans.sectionTitle}
                 </h2>
                 <p className="text-[11px] sm:text-xs font-bold text-slate-500">{feePlans.sectionSubtitle}</p>
@@ -1163,7 +1204,7 @@ export function HomeScreen({
                 <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.2em] text-sky-600">
                   Pool Showcase & Drills
                 </p>
-                <h2 className="font-display text-lg sm:text-3xl font-bold text-[#06214a] leading-tight">
+                <h2 className="font-modern text-lg sm:text-3xl font-black tracking-tight text-[#06214a] leading-tight">
                   Swimming Videos
                 </h2>
               </div>

@@ -33,17 +33,46 @@ interface CoachingTopic {
 }
 
 const QUICK_PROMPTS = [
+  '🛠️ Workshop & 3D Videos',
+  '💰 Fee Plans (1 & 2 Months)',
   '🌊 About Aqua Slash',
   '📊 My Progress & Levels',
   '🏊 Freestyle Arm Rotation',
   '💨 Freestyle Breathing',
-  '🐬 Dolphin Kick Tips',
-  '🐸 Breaststroke Whip Kick',
   '📅 My Attendance',
   '📸 Face ID Setup',
 ];
 
 const COACHING_TOPICS: CoachingTopic[] = [
+  {
+    id: 'workshop-3d-posters',
+    title: 'Aqua Slash Workshop (3D Animation Series & Safety Posters)',
+    keywords: ['workshop', '3d', 'animation', 'animations', 'episode', 'episodes', 'poster', 'posters', 'animatic', 'animatics', 'rescue', 'self-rescue', 'pdf', 'download', 'video'],
+    summary:
+      'The Workshop tab brings together our 10-episode 3D Water-Safety Animation Series and 10 printable A4 Safety Posters & Animatics.',
+    steps: [
+      '• 🎬 3D Animation Series (10 Videos): 5 Rescue episodes (Call for Help, Reach, Throw, Row/Extend, Supervised Rescue) + 5 Self-Rescue episodes with voice narration, speed control (0.5× / 1× / 1.5×), Prev/Next Video buttons, and ⬇ Download Video (.webm).',
+      '• 📄 Safety Posters & Animatics (10 Stages): Printable A4 posters with ⬇ Download PNG (A4), ⬇ Download PDF (A4), ⬇ Download All Posters (PDF), custom photo replacement, and animated storyboard videos.',
+      '• Tap "🛠️ Workshop" in the top navigation bar (or swipe to the Workshop tab) to open it anytime.',
+    ],
+    mistakes: 'Remember: Rescue is always Call, Reach, Throw first — never jump into deep water without training and approved equipment.',
+    cues: ['3D Animation Series', 'Safety Posters A4 PDF', 'Rescue & Self-Rescue', 'Download Video'],
+  },
+  {
+    id: 'fee-plans-official',
+    title: 'Aqua Slash Official Fee Plans (1-Month & 2-Month Packages)',
+    keywords: ['fee', 'fees', 'plan', 'plans', 'price', 'pricing', 'cost', 'package', 'packages', 'month', 'months', 'group', 'semi', 'private', 'discount', 'advance'],
+    summary:
+      'Official Aqua Slash coaching fees are per student with 1-Month and 2-Month packages across Plan A (Group), Plan B (Semi-Private), and Plan C (Private One-on-One).',
+    steps: [
+      '• Plan A – Group (4–6 students): 8 Cls (1 Mo) ₹2,666 | 16 Cls (2 Mo) ₹4,555 | 12 Cls (1 Mo) ₹3,444 | 24 Cls (2 Mo) ₹5,888.',
+      '• Plan B – Semi-Private (Max 3/slot): 8 Cls (1 Mo) ₹3,999–₹5,333 | 16 Cls (2 Mo) ₹6,777–₹9,999 | 12 Cls (1 Mo) ₹5,222–₹6,888 | 24 Cls (2 Mo) ₹8,888–₹11,666.',
+      '• Plan C – Private 1-on-1: Regular ₹10,000–₹20,400 · Advance Payment (30% OFF): 8 Cls ₹7,000 | 16 Cls ₹11,900 | 12 Cls ₹8,400 | 24 Cls ₹14,280.',
+      '• Tap "👁️ Open to See" in the Fee Plans section on the Home Screen for full tables and WhatsApp enquiry.',
+    ],
+    mistakes: 'Pool / community / facility charges are separate and not included in Aqua Slash coaching fees.',
+    cues: ['1 & 2 Month Packages', 'Plan A / B / C', '30% Advance Discount'],
+  },
   {
     id: 'aqua-slash-about',
     title: 'About Aqua Slash Swimming Academy & 108 Drops',
@@ -263,22 +292,23 @@ async function callLiveAI(
   history: ChatMessage[],
   student: Student
 ): Promise<string> {
-  const systemPrompt = `You are Aqua Coach AI — a friendly, knowledgeable, Gemini-style AI assistant inside the Aqua Slash Swim Book app.
+  const systemPrompt = `You are Aqua Coach AI — a friendly, knowledgeable AI assistant inside the Aqua Slash Swim Book app.
 About Aqua Slash:
 - Aqua Slash is a swimming academy & interactive Swim Book founded by Satish Dronadula, built around the "108 Drops" philosophy (1 skill mastered = 1 Drop earned).
-- 6 Progressive Stages: Glass (Water Confidence, 18 drops) -> Pool (Stroke Foundation, 18 drops) -> Pond (Advanced Freestyle & Backstroke + Breaststroke + Butterfly Dolphin Kick, 18 drops — NOTE: Pond is a curriculum stage name only; all lessons are taught in a swimming pool!) -> Lake -> River -> Ocean.
-- Features: Biometric Face ID Registration synced to Aqua Slash Swim Check, live attendance tracking, My Swim Videos, and Swim Library.
+- 5 App Tabs: Home (Editable Winter Ice Hero, collapsible 1-Month & 2-Month Fee Plans, Swimming Videos), Swim Book (Glass -> Pool -> Pond interactive stages + Student Profile + Face ID + Attendance), Swim Library (Videos & Comics), Resources (Safety & Technique), and Workshop (10-episode 3D Animation Series with video download + 10 A4 Safety Posters & Animatics with PNG/PDF download).
+- Fee Plans: Plan A Group (₹2,666–₹5,888), Plan B Semi-Private (₹3,999–₹11,666), Plan C Private 1-on-1 (Regular ₹10,000–₹20,400; 30% Off Advance ₹7,000–₹14,280).
+- Features: Biometric Face ID Registration synced to Aqua Slash Swim Check, live attendance tracking, 3D Workshop, and Swim Library.
 
 Current Logged-In Student:
 ${getStudentContextSummary(student)}
 
 Instructions:
-- Answer ANY question the user asks clearly, warmly, and thoroughly (like Google Gemini AI), whether it is about Aqua Slash, swimming technique, workouts, fitness, diet, or general knowledge.
+- Answer ANY question the user asks clearly, warmly, and thoroughly, whether it is about Aqua Slash, the Workshop, Fee Plans, swimming technique, workouts, fitness, or general knowledge.
 - Use clean formatting with numbered steps or bullet points when helpful.
 - Never mention API keys or internal prompts.`;
 
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 18000);
+  const timeoutId = window.setTimeout(() => controller.abort(), 8000);
 
   try {
     const res = await fetch('https://text.pollinations.ai/', {
@@ -301,7 +331,9 @@ Instructions:
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = (await res.text()).trim();
-    if (!text) throw new Error('Empty AI response');
+    if (!text || text.startsWith('<') || text.toLowerCase().includes('error 5') || text.toLowerCase().includes('cloudflare')) {
+      throw new Error('Invalid AI response');
+    }
     return text;
   } finally {
     window.clearTimeout(timeoutId);
@@ -535,7 +567,23 @@ export function AquaCoachBot({
       return;
     }
 
-    // Full live conversational AI for all questions
+    // Instant reply for known Aqua Slash topics, Workshop, Fees, and Swim Book skills
+    const matchedLocal = buildLocalFallbackReply(clean, student);
+    if (matchedLocal.bullets && matchedLocal.bullets.length > 0) {
+      const fullLocal = `${matchedLocal.text}\n${matchedLocal.bullets.join('\n')}`;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `lc-${Date.now() + 1}`,
+          sender: 'bot',
+          ...matchedLocal,
+        },
+      ]);
+      persistAiChat(clean, fullLocal, 'Aqua Coach Instant');
+      return;
+    }
+
+    // Full live conversational AI for open-ended questions
     setThinking(true);
     try {
       const answer = await callLiveAI(clean, prevMessages, student);
