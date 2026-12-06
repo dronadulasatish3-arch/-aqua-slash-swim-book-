@@ -23,22 +23,21 @@ interface HomeBannerConfig {
 
 interface PlanARow {
   pkg: string;
-  classes: number;
+  duration: string;
   fee: string;
-  comp: string;
-  reward: string;
 }
 
 interface PlanBRow {
   students: string;
   fee8: string;
+  fee16: string;
   fee12: string;
+  fee24: string;
 }
 
 interface PlanCRow {
   pkg: string;
-  classes: number;
-  perClass: string;
+  duration: string;
   regularTotal: string;
   discount: string;
   advanceTotal: string;
@@ -66,7 +65,7 @@ interface FullHomeConfig {
   feePlans: FeePlansConfig;
 }
 
-const HOME_CONFIG_STORAGE_KEY = 'aquaslash-home-config-v3';
+const HOME_CONFIG_STORAGE_KEY = 'aquaslash-home-config-v4';
 
 const DEFAULT_BANNER: HomeBannerConfig = {
   badge: 'Aqua Slash Swimming Academy',
@@ -79,37 +78,38 @@ const DEFAULT_BANNER: HomeBannerConfig = {
 
 const DEFAULT_FEE_PLANS: FeePlansConfig = {
   sectionTitle: '💦 Fee Plans',
-  sectionSubtitle: 'All fees are per student · Monthly packages',
+  sectionSubtitle: 'All fees are per student · Monthly and 2-month packages',
   planATitle: 'Plan A – Group',
   planABatchNote: 'Batch Size: Minimum 4 students | Maximum 6 students',
   planARows: [
-    { pkg: '4 CLASSES', classes: 4, fee: '₹1,555', comp: '1', reward: '100% = +1' },
-    { pkg: '6 CLASSES', classes: 6, fee: '₹2,111', comp: '1', reward: '100% = +1' },
-    { pkg: '8 CLASSES', classes: 8, fee: '₹2,666', comp: '2', reward: '70–99% = +1 | 100% = +2' },
-    { pkg: '12 CLASSES', classes: 12, fee: '₹3,444', comp: '2', reward: '70–99% = +1 | 100% = +2' },
+    { pkg: '8 CLASSES', duration: '1 MONTH', fee: '₹2,666' },
+    { pkg: '16 CLASSES', duration: '2 MONTHS', fee: '₹4,555' },
+    { pkg: '12 CLASSES', duration: '1 MONTH', fee: '₹3,444' },
+    { pkg: '24 CLASSES', duration: '2 MONTHS', fee: '₹5,888' },
   ],
   planBTitle: 'Plan B – Semi-Private',
   planBSlotNote: 'Maximum 3 students per coaching slot',
   planBRows: [
-    { students: '1 STUDENT', fee8: '₹5,333', fee12: '₹6,888' },
-    { students: '2 STUDENTS', fee8: '₹4,444', fee12: '₹5,555' },
-    { students: '3 STUDENTS', fee8: '₹3,999', fee12: '₹5,222' },
+    { students: '1 STUDENT', fee8: '₹5,333', fee16: '₹9,999', fee12: '₹6,888', fee24: '₹11,666' },
+    { students: '2 STUDENTS', fee8: '₹4,444', fee16: '₹7,555', fee12: '₹5,555', fee24: '₹9,444' },
+    { students: '3 STUDENTS', fee8: '₹3,999', fee16: '₹6,777', fee12: '₹5,222', fee24: '₹8,888' },
   ],
   planCTitle: 'Plan C – Private One-on-One',
-  planCNote: '1 Coach + 1 Toddler / Student',
+  planCNote: '1 Coach + 1 Student',
   planCRows: [
-    { pkg: '4 CLASSES', classes: 4, perClass: '₹1,500', regularTotal: '₹6,000', discount: '₹1,800', advanceTotal: '₹4,200' },
-    { pkg: '8 CLASSES', classes: 8, perClass: '₹1,250', regularTotal: '₹10,000', discount: '₹3,000', advanceTotal: '₹7,000' },
-    { pkg: '12 CLASSES', classes: 12, perClass: '₹1,000', regularTotal: '₹12,000', discount: '₹3,600', advanceTotal: '₹8,400' },
+    { pkg: '8 CLASSES', duration: '1 MONTH', regularTotal: '₹10,000', discount: '₹3,000', advanceTotal: '₹7,000' },
+    { pkg: '16 CLASSES', duration: '2 MONTHS', regularTotal: '₹17,000', discount: '₹5,100', advanceTotal: '₹11,900' },
+    { pkg: '12 CLASSES', duration: '1 MONTH', regularTotal: '₹12,000', discount: '₹3,600', advanceTotal: '₹8,400' },
+    { pkg: '24 CLASSES', duration: '2 MONTHS', regularTotal: '₹20,400', discount: '₹6,120', advanceTotal: '₹14,280' },
   ],
   importantNotes: [
     'All fees are Aqua Slash coaching fees only.',
-    'Pool / community / facility charges are separate and not included in the above fees.',
+    'Pool / community / facility charges are separate and not included.',
     'Compensation classes are provided only when an eligible normal class is missed.',
     'Attendance reward classes are earned based on attendance percentage.',
   ],
-  monthlyPackageTitle: '📅 All Plans Are Monthly Packages',
-  monthlyPackageNote: 'Schedule and additional classes are subject to coach, pool, and operational availability.',
+  monthlyPackageTitle: '📅 Monthly and 2-Month Packages',
+  monthlyPackageNote: 'Schedules and additional classes are subject to coach, pool, and operational availability.',
 };
 
 function loadLocalHomeConfig(): FullHomeConfig {
@@ -686,7 +686,19 @@ export function HomeScreen({
                           next[idx] = { ...r, pkg: e.target.value };
                           setFeeDraft({ ...feeDraft, planARows: next });
                         }}
+                        placeholder="Package"
                         className="w-full rounded-lg border border-sky-200 px-2 py-1 text-[11px] font-black text-[#06214a]"
+                      />
+                      <input
+                        type="text"
+                        value={r.duration}
+                        onChange={(e) => {
+                          const next = [...feeDraft.planARows];
+                          next[idx] = { ...r, duration: e.target.value };
+                          setFeeDraft({ ...feeDraft, planARows: next });
+                        }}
+                        placeholder="Duration"
+                        className="w-full rounded-lg border border-sky-200 px-2 py-1 text-[11px] font-bold text-slate-600"
                       />
                       <input
                         type="text"
@@ -698,17 +710,6 @@ export function HomeScreen({
                         }}
                         placeholder="Fee"
                         className="w-full rounded-lg border border-sky-200 px-2 py-1 text-xs font-bold text-sky-700"
-                      />
-                      <input
-                        type="text"
-                        value={r.reward}
-                        onChange={(e) => {
-                          const next = [...feeDraft.planARows];
-                          next[idx] = { ...r, reward: e.target.value };
-                          setFeeDraft({ ...feeDraft, planARows: next });
-                        }}
-                        placeholder="Reward"
-                        className="w-full rounded-lg border border-sky-200 px-2 py-1 text-[11px] font-semibold text-emerald-700"
                       />
                     </div>
                   ))}
@@ -735,28 +736,52 @@ export function HomeScreen({
                   {feeDraft.planBRows.map((r, idx) => (
                     <div key={idx} className="rounded-xl bg-white p-2.5 border border-teal-200 space-y-1.5">
                       <p className="text-[11px] font-black text-teal-900">{r.students}</p>
-                      <input
-                        type="text"
-                        value={r.fee8}
-                        onChange={(e) => {
-                          const next = [...feeDraft.planBRows];
-                          next[idx] = { ...r, fee8: e.target.value };
-                          setFeeDraft({ ...feeDraft, planBRows: next });
-                        }}
-                        placeholder="8 Classes Fee"
-                        className="w-full rounded-lg border border-teal-200 px-2 py-1 text-xs font-bold text-slate-800"
-                      />
-                      <input
-                        type="text"
-                        value={r.fee12}
-                        onChange={(e) => {
-                          const next = [...feeDraft.planBRows];
-                          next[idx] = { ...r, fee12: e.target.value };
-                          setFeeDraft({ ...feeDraft, planBRows: next });
-                        }}
-                        placeholder="12 Classes Fee"
-                        className="w-full rounded-lg border border-teal-200 px-2 py-1 text-xs font-bold text-slate-800"
-                      />
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <input
+                          type="text"
+                          value={r.fee8}
+                          onChange={(e) => {
+                            const next = [...feeDraft.planBRows];
+                            next[idx] = { ...r, fee8: e.target.value };
+                            setFeeDraft({ ...feeDraft, planBRows: next });
+                          }}
+                          placeholder="8 Cls (1 Mo)"
+                          className="w-full rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-bold text-slate-800"
+                        />
+                        <input
+                          type="text"
+                          value={r.fee16}
+                          onChange={(e) => {
+                            const next = [...feeDraft.planBRows];
+                            next[idx] = { ...r, fee16: e.target.value };
+                            setFeeDraft({ ...feeDraft, planBRows: next });
+                          }}
+                          placeholder="16 Cls (2 Mo)"
+                          className="w-full rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-bold text-slate-800"
+                        />
+                        <input
+                          type="text"
+                          value={r.fee12}
+                          onChange={(e) => {
+                            const next = [...feeDraft.planBRows];
+                            next[idx] = { ...r, fee12: e.target.value };
+                            setFeeDraft({ ...feeDraft, planBRows: next });
+                          }}
+                          placeholder="12 Cls (1 Mo)"
+                          className="w-full rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-bold text-slate-800"
+                        />
+                        <input
+                          type="text"
+                          value={r.fee24}
+                          onChange={(e) => {
+                            const next = [...feeDraft.planBRows];
+                            next[idx] = { ...r, fee24: e.target.value };
+                            setFeeDraft({ ...feeDraft, planBRows: next });
+                          }}
+                          placeholder="24 Cls (2 Mo)"
+                          className="w-full rounded-lg border border-teal-200 px-2 py-1 text-[11px] font-bold text-slate-800"
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -778,10 +803,10 @@ export function HomeScreen({
                     className="rounded-xl border border-indigo-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700"
                   />
                 </div>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 sm:grid-cols-4">
                   {feeDraft.planCRows.map((r, idx) => (
                     <div key={idx} className="rounded-xl bg-white p-2.5 border border-indigo-200 space-y-1.5">
-                      <p className="text-[11px] font-black text-indigo-900">{r.pkg}</p>
+                      <p className="text-[11px] font-black text-indigo-900">{r.pkg} · {r.duration}</p>
                       <input
                         type="text"
                         value={r.regularTotal}
@@ -790,8 +815,19 @@ export function HomeScreen({
                           next[idx] = { ...r, regularTotal: e.target.value };
                           setFeeDraft({ ...feeDraft, planCRows: next });
                         }}
-                        placeholder="Regular Total"
+                        placeholder="Regular Fee"
                         className="w-full rounded-lg border border-indigo-200 px-2 py-1 text-xs font-bold text-slate-800"
+                      />
+                      <input
+                        type="text"
+                        value={r.discount}
+                        onChange={(e) => {
+                          const next = [...feeDraft.planCRows];
+                          next[idx] = { ...r, discount: e.target.value };
+                          setFeeDraft({ ...feeDraft, planCRows: next });
+                        }}
+                        placeholder="30% Discount"
+                        className="w-full rounded-lg border border-indigo-200 px-2 py-1 text-xs font-bold text-emerald-700"
                       />
                       <input
                         type="text"
@@ -801,7 +837,7 @@ export function HomeScreen({
                           next[idx] = { ...r, advanceTotal: e.target.value };
                           setFeeDraft({ ...feeDraft, planCRows: next });
                         }}
-                        placeholder="Advance Total"
+                        placeholder="Advance Fee"
                         className="w-full rounded-lg border border-indigo-200 px-2 py-1 text-xs font-bold text-slate-800"
                       />
                     </div>
@@ -863,18 +899,18 @@ export function HomeScreen({
               </div>
             </form>
           ) : showFeePlans ? (
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               {/* ── PLAN A – GROUP ── */}
               <div className="overflow-hidden rounded-2xl border-2 border-[#0b3b75] shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#06214a] to-[#0b4a8f] px-4 py-3 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#06214a] to-[#0b4a8f] px-3.5 sm:px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
                     <span className="text-lg">👥</span>
-                    <h3 className="font-display text-base sm:text-lg font-black uppercase tracking-wide">
+                    <h3 className="font-display text-sm sm:text-lg font-black uppercase tracking-wide">
                       {feePlans.planATitle}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-cyan-200">{feePlans.planABatchNote}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-bold text-cyan-200">{feePlans.planABatchNote}</span>
                     <a
                       href={whatsappEnquiry(feePlans.planATitle)}
                       target="_blank"
@@ -886,43 +922,57 @@ export function HomeScreen({
                   </div>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="bg-[#0a336e] text-white text-[10px] sm:text-[11px] uppercase tracking-wider">
-                        <th className="px-3 py-2.5">Package</th>
-                        <th className="px-3 py-2.5 text-center">Normal Classes / Month</th>
-                        <th className="px-3 py-2.5 text-center">Fee / Student</th>
-                        <th className="px-3 py-2.5 text-center">Compensation Classes</th>
-                        <th className="px-3 py-2.5 text-center">Attendance Reward</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-sky-100 font-bold text-[#06214a]">
-                      {feePlans.planARows.map((row) => (
-                        <tr key={row.pkg} className="odd:bg-white even:bg-sky-50/70">
-                          <td className="px-3 py-2.5 font-black">{row.pkg}</td>
-                          <td className="px-3 py-2.5 text-center">{row.classes}</td>
-                          <td className="px-3 py-2.5 text-center font-black text-sky-700 text-sm">{row.fee}</td>
-                          <td className="px-3 py-2.5 text-center">{row.comp}</td>
-                          <td className="px-3 py-2.5 text-center text-emerald-700">{row.reward}</td>
+                <div className="p-3 sm:p-4 bg-sky-50/40 grid gap-3 lg:grid-cols-3">
+                  <div className="lg:col-span-2 overflow-x-auto rounded-xl border border-sky-200 bg-white">
+                    <table className="w-full text-left text-[11px] sm:text-xs">
+                      <thead>
+                        <tr className="bg-[#0a336e] text-white text-[10px] sm:text-[11px] uppercase tracking-wider">
+                          <th className="px-3 py-2.5">Package</th>
+                          <th className="px-3 py-2.5 text-center">Duration</th>
+                          <th className="px-3 py-2.5 text-right">Fee / Student (₹)</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-sky-100 font-bold text-[#06214a]">
+                        {feePlans.planARows.map((row) => (
+                          <tr key={`${row.pkg}-${row.duration}`} className="odd:bg-white even:bg-sky-50/70">
+                            <td className="px-3 py-2.5 font-black">{row.pkg}</td>
+                            <td className="px-3 py-2.5 text-center text-slate-600">{row.duration}</td>
+                            <td className="px-3 py-2.5 text-right font-black text-sky-700 text-sm">{row.fee}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="flex flex-col justify-between gap-2.5">
+                    <div className="rounded-xl border border-sky-200 bg-white p-3 text-center">
+                      <p className="text-[10px] font-black uppercase text-[#06214a]">📅 Compensation Classes</p>
+                      <p className="text-[10px] font-bold text-slate-500">(Only for missed classes)</p>
+                      <p className="mt-1 text-xs font-black text-sky-700">8 / 12 Monthly Classes = 2</p>
+                    </div>
+                    <div className="rounded-xl border border-emerald-200 bg-white p-3 text-center">
+                      <p className="text-[10px] font-black uppercase text-emerald-800">⭐ Attendance Reward</p>
+                      <p className="text-[10px] font-bold text-slate-500">(Additional classes)</p>
+                      <p className="mt-1 text-xs font-black text-emerald-700">70–99% = +1 | 100% = +2</p>
+                      <p className="mt-1 text-[10px] font-semibold text-slate-500">
+                        These reward rules are per monthly attendance cycle.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
               {/* ── PLAN B – SEMI-PRIVATE ── */}
               <div className="overflow-hidden rounded-2xl border-2 border-teal-600 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-teal-700 to-cyan-700 px-4 py-3 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-teal-700 to-cyan-700 px-3.5 sm:px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
                     <span className="text-lg">🧑‍🤝‍🧑</span>
-                    <h3 className="font-display text-base sm:text-lg font-black uppercase tracking-wide">
+                    <h3 className="font-display text-sm sm:text-lg font-black uppercase tracking-wide">
                       {feePlans.planBTitle}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-cyan-100">{feePlans.planBSlotNote}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-bold text-cyan-100">{feePlans.planBSlotNote}</span>
                     <a
                       href={whatsappEnquiry(feePlans.planBTitle)}
                       target="_blank"
@@ -936,44 +986,48 @@ export function HomeScreen({
 
                 <div className="p-3 sm:p-4 bg-teal-50/40 space-y-3">
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="overflow-hidden rounded-xl border border-teal-200 bg-white">
-                      <div className="bg-teal-600 px-3 py-1.5 text-center text-xs font-black uppercase text-white">
-                        8 Classes / Month
+                    <div className="overflow-x-auto rounded-xl border border-teal-200 bg-white">
+                      <div className="bg-teal-600 px-3 py-1.5 text-center text-[11px] font-black uppercase text-white">
+                        8 Classes / 1 Month · 16 Classes / 2 Months
                       </div>
-                      <table className="w-full text-xs">
+                      <table className="w-full text-[11px] sm:text-xs">
                         <thead>
                           <tr className="bg-teal-50 text-[10px] font-black uppercase text-teal-900">
-                            <th className="px-3 py-2 text-left">Students in Slot</th>
-                            <th className="px-3 py-2 text-right">Fee / Student</th>
+                            <th className="px-2.5 py-2 text-left">Students in Slot</th>
+                            <th className="px-2.5 py-2 text-right">1 Month (8)</th>
+                            <th className="px-2.5 py-2 text-right">2 Months (16)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-teal-100 font-bold text-[#06214a]">
                           {feePlans.planBRows.map((r) => (
                             <tr key={r.students}>
-                              <td className="px-3 py-2">{r.students}</td>
-                              <td className="px-3 py-2 text-right font-black text-teal-700 text-sm">{r.fee8}</td>
+                              <td className="px-2.5 py-2 font-black">{r.students}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-teal-700 text-xs sm:text-sm">{r.fee8}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-teal-900 text-xs sm:text-sm">{r.fee16}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-teal-200 bg-white">
-                      <div className="bg-cyan-700 px-3 py-1.5 text-center text-xs font-black uppercase text-white">
-                        12 Classes / Month
+                    <div className="overflow-x-auto rounded-xl border border-teal-200 bg-white">
+                      <div className="bg-cyan-700 px-3 py-1.5 text-center text-[11px] font-black uppercase text-white">
+                        12 Classes / 1 Month · 24 Classes / 2 Months
                       </div>
-                      <table className="w-full text-xs">
+                      <table className="w-full text-[11px] sm:text-xs">
                         <thead>
                           <tr className="bg-cyan-50 text-[10px] font-black uppercase text-cyan-900">
-                            <th className="px-3 py-2 text-left">Students in Slot</th>
-                            <th className="px-3 py-2 text-right">Fee / Student</th>
+                            <th className="px-2.5 py-2 text-left">Students in Slot</th>
+                            <th className="px-2.5 py-2 text-right">1 Month (12)</th>
+                            <th className="px-2.5 py-2 text-right">2 Months (24)</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-cyan-100 font-bold text-[#06214a]">
                           {feePlans.planBRows.map((r) => (
                             <tr key={r.students}>
-                              <td className="px-3 py-2">{r.students}</td>
-                              <td className="px-3 py-2 text-right font-black text-cyan-800 text-sm">{r.fee12}</td>
+                              <td className="px-2.5 py-2 font-black">{r.students}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-cyan-700 text-xs sm:text-sm">{r.fee12}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-cyan-900 text-xs sm:text-sm">{r.fee24}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -981,24 +1035,29 @@ export function HomeScreen({
                     </div>
                   </div>
 
-                  <div className="grid gap-2 sm:grid-cols-2 rounded-xl bg-white border border-teal-200 p-3 text-xs font-bold text-[#06214a]">
-                    <div>📅 <strong>Compensation Classes:</strong> 8 Classes = 2 · 12 Classes = 2</div>
-                    <div>⭐ <strong>Attendance Reward:</strong> 70–99% = +1 · 100% = +2</div>
+                  <div className="rounded-xl bg-white border border-teal-200 p-3 text-[11px] sm:text-xs font-bold text-[#06214a] space-y-1">
+                    <div className="grid gap-1 sm:grid-cols-2">
+                      <div>📅 <strong>Compensation Classes:</strong> 8 Classes = 2 · 12 Classes = 2</div>
+                      <div>⭐ <strong>Attendance Reward:</strong> 70–99% = +1 · 100% = +2</div>
+                    </div>
+                    <p className="text-[10px] font-semibold text-slate-500">
+                      These reward rules are per monthly attendance cycle.
+                    </p>
                   </div>
                 </div>
               </div>
 
               {/* ── PLAN C – PRIVATE ONE-ON-ONE ── */}
               <div className="overflow-hidden rounded-2xl border-2 border-[#06214a] shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#06214a] via-[#1e3a8a] to-[#0284c7] px-4 py-3 text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#06214a] via-[#1e3a8a] to-[#0284c7] px-3.5 sm:px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
                     <span className="text-lg">👤</span>
-                    <h3 className="font-display text-base sm:text-lg font-black uppercase tracking-wide">
+                    <h3 className="font-display text-sm sm:text-lg font-black uppercase tracking-wide">
                       {feePlans.planCTitle}
                     </h3>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-cyan-200">{feePlans.planCNote}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] sm:text-[11px] font-bold text-cyan-200">{feePlans.planCNote}</span>
                     <a
                       href={whatsappEnquiry(feePlans.planCTitle)}
                       target="_blank"
@@ -1016,63 +1075,54 @@ export function HomeScreen({
                       Regular Payment Plan
                     </div>
                     <div className="overflow-x-auto rounded-xl border border-sky-200 bg-white">
-                      <table className="w-full text-xs">
+                      <table className="w-full text-[11px] sm:text-xs">
                         <thead>
                           <tr className="bg-sky-50 text-[10px] font-black uppercase text-[#06214a]">
                             <th className="px-2.5 py-2 text-left">Package</th>
-                            <th className="px-2.5 py-2 text-center">Classes</th>
-                            <th className="px-2.5 py-2 text-center">Fee / Class</th>
+                            <th className="px-2.5 py-2 text-center">Duration</th>
                             <th className="px-2.5 py-2 text-right">Total Fee</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-sky-100 font-bold text-[#06214a]">
                           {feePlans.planCRows.map((r) => (
-                            <tr key={r.pkg}>
+                            <tr key={`${r.pkg}-${r.duration}`}>
                               <td className="px-2.5 py-2 font-black">{r.pkg}</td>
-                              <td className="px-2.5 py-2 text-center">{r.classes}</td>
-                              <td className="px-2.5 py-2 text-center text-slate-600">{r.perClass}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-sky-700 text-sm">{r.regularTotal}</td>
+                              <td className="px-2.5 py-2 text-center text-slate-600">{r.duration}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-sky-700 text-xs sm:text-sm">{r.regularTotal}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 text-[11px] font-bold text-[#06214a] bg-white rounded-xl border border-sky-200 p-2.5">
-                      <div>
-                        <p className="font-black text-sky-800">Compensation</p>
-                        <p>4 Cls = 1 · 8 & 12 Cls = 2</p>
-                      </div>
-                      <div>
-                        <p className="font-black text-emerald-700">Attendance Reward</p>
-                        <p>4 Cls: 100% = +1 · 8/12: +1/+2</p>
-                      </div>
-                    </div>
                   </div>
 
                   <div className="space-y-2.5">
+                    <div className="rounded-xl bg-amber-100 border border-amber-300 px-3 py-1.5 text-center text-[10px] font-black uppercase text-amber-950">
+                      30% Discount with Advance Payment
+                    </div>
                     <div className="rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 px-3 py-1.5 text-center text-xs font-black uppercase text-white">
                       Private Advance Payment Plan
                     </div>
-                    <div className="rounded-xl bg-amber-100 border border-amber-300 px-3 py-1.5 text-center text-[10px] font-black uppercase text-amber-950">
-                      30% Discount + Up to 2 Additional Compensation Classes
-                    </div>
                     <div className="overflow-x-auto rounded-xl border border-cyan-200 bg-white">
-                      <table className="w-full text-xs">
+                      <table className="w-full text-[11px] sm:text-xs">
                         <thead>
                           <tr className="bg-cyan-50 text-[10px] font-black uppercase text-[#06214a]">
-                            <th className="px-2.5 py-2 text-left">Package</th>
-                            <th className="px-2.5 py-2 text-center">Regular</th>
-                            <th className="px-2.5 py-2 text-center">30% Off</th>
-                            <th className="px-2.5 py-2 text-right">Advance Fee</th>
+                            <th className="px-2 py-2 text-left">Package</th>
+                            <th className="px-2 py-2 text-center">Regular</th>
+                            <th className="px-2 py-2 text-center">30% Off</th>
+                            <th className="px-2 py-2 text-right">Advance</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-cyan-100 font-bold text-[#06214a]">
                           {feePlans.planCRows.map((r) => (
-                            <tr key={r.pkg}>
-                              <td className="px-2.5 py-2 font-black">{r.pkg}</td>
-                              <td className="px-2.5 py-2 text-center text-slate-400 line-through">{r.regularTotal}</td>
-                              <td className="px-2.5 py-2 text-center text-emerald-700">-{r.discount}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-sky-800 text-sm">{r.advanceTotal}</td>
+                            <tr key={`${r.pkg}-${r.duration}`}>
+                              <td className="px-2 py-2 font-black">
+                                {r.pkg}
+                                <span className="block text-[9px] font-bold text-slate-500">{r.duration}</span>
+                              </td>
+                              <td className="px-2 py-2 text-center text-slate-400 line-through">{r.regularTotal}</td>
+                              <td className="px-2 py-2 text-center text-emerald-700">-{r.discount}</td>
+                              <td className="px-2 py-2 text-right font-black text-sky-800 text-xs sm:text-sm">{r.advanceTotal}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1082,7 +1132,7 @@ export function HomeScreen({
                 </div>
               </div>
 
-              {/* ── IMPORTANT NOTES & MONTHLY PACKAGES FOOTER ── */}
+              {/* ── IMPORTANT NOTES & MONTHLY/2-MONTH PACKAGES FOOTER ── */}
               <div className="grid gap-3 md:grid-cols-3 text-xs">
                 <div className="md:col-span-2 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-slate-700">
                   <p className="font-black uppercase text-[#06214a] mb-1.5">₹ Important Notes</p>
