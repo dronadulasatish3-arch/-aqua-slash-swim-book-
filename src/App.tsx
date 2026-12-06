@@ -234,6 +234,24 @@ function MainComicStoryApp() {
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (target) {
+      if (target.closest("input, textarea, select, button, a, canvas, svg, [role='slider'], [data-no-swipe]")) {
+        touchStart.current = null;
+        return;
+      }
+      let cur: HTMLElement | null = target;
+      while (cur && cur !== e.currentTarget) {
+        if (cur.scrollWidth > cur.clientWidth + 6) {
+          const style = window.getComputedStyle(cur);
+          if (style.overflowX === "auto" || style.overflowX === "scroll") {
+            touchStart.current = null;
+            return;
+          }
+        }
+        cur = cur.parentElement;
+      }
+    }
     touchStart.current = {
       x: e.touches[0].clientX,
       y: e.touches[0].clientY,
@@ -247,7 +265,7 @@ function MainComicStoryApp() {
     touchStart.current = null;
 
     // Must be a definitive horizontal gesture and predominantly horizontal
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+    if (Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 2.2) {
       if (mainTab === "library" && librarySubTab === "comics") {
         if (activeStory === "illustrated") {
           if (dx < 0) handleNextIllustrated();

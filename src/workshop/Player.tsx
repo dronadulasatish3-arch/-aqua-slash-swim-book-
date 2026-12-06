@@ -103,7 +103,18 @@ export default function Player({
   );
 
   const stopRecording = useCallback(() => {
-    if (recRef.current && recRef.current.state !== "inactive") recRef.current.stop();
+    const rec = recRef.current;
+    if (!rec || rec.state === "inactive") return;
+    try {
+      rec.requestData?.();
+    } catch {
+      /* ignore */
+    }
+    window.setTimeout(() => {
+      if (rec.state !== "inactive") {
+        rec.stop();
+      }
+    }, 300);
   }, []);
 
   const onEnd = useCallback(() => {
@@ -177,28 +188,47 @@ export default function Player({
   const record = async () => {
     const canvas = containerRef.current?.querySelector("canvas");
     const a = audioRef.current;
-    if (!canvas || !a || recording || typeof MediaRecorder === "undefined") return;
-    await a.start();
+    if (!canvas || recording || typeof MediaRecorder === "undefined") return;
+    try {
+      await a?.start();
+    } catch {
+      /* continue recording video even if audio unlock is blocked */
+    }
+    engine.speed = 1;
+    setSpeed(1);
     const stream = canvas.captureStream(30);
-    a.dest?.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+    a?.dest?.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
     const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14_000_000 });
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(stream, {
+        ...(mime ? { mimeType: mime } : {}),
+        videoBitsPerSecond: 4_000_000,
+      });
+    } catch {
+      rec = new MediaRecorder(stream);
+    }
     const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
     rec.onstop = () => {
-      const url = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+      const blob = new Blob(chunks, { type: mime || "video/webm" });
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
       link.download = `aqua-slash-episode-${String(ep.no).padStart(2, "0")}-${ep.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.webm`;
+      document.body.appendChild(link);
       link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
       setRecording(false);
       recRef.current = null;
     };
     recRef.current = rec;
     setRecording(true);
     seek(0);
-    rec.start(250);
+    rec.start(100);
     await play();
   };
 
@@ -219,11 +249,20 @@ export default function Player({
         ref={containerRef}
         className="relative aspect-video w-full overflow-hidden rounded-2xl bg-sky-300 shadow-2xl ring-1 ring-white/20 select-none"
         style={{ containerType: "inline-size" }}
-        onClick={() => (playing ? pause() : play())}
+        onClick={() => {
+          if (recording) return;
+          playing ? pause() : play();
+        }}
       >
-        <Canvas shadows dpr={[1, 2]} camera={{ fov: 50, near: 0.05, far: 300, position: [0, 5, 16] }} gl={{ antialias: true }}>
+        <Canvas shadows dpr={[1, 2]} camera={{ fov: 50, near: 0.05, far: 300, position: [0, 5, 16] }} gl={{ antialias: true, preserveDrawingBuffer: true }}>
           <Scene ep={ep} engine={engine} onStep={onStep} onEnd={onEnd} />
         </Canvas>
+
+        {recording && (
+          <div className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-rose-600/95 px-3 py-1 text-[11px] font-black text-white shadow-lg">
+            ● Recording {fmt(t)} / {fmt(DURATION)}
+          </div>
+        )}
 
         {/* cinematic vignette */}
         <div className="pointer-events-none absolute inset-0" style={{ boxShadow: "inset 0 0 12cqw rgba(0,20,60,.45)" }} />

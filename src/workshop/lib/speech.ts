@@ -24,6 +24,7 @@ function pickVoices(): SpeechSynthesisVoice[] {
 export function speak(cue: Cue) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
+  if (synth.paused) synth.resume();
   synth.cancel();
   const u = new SpeechSynthesisUtterance(cue.text);
   const st = STYLE[cue.who];

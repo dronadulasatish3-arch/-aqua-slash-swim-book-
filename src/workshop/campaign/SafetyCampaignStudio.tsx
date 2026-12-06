@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { toPng } from "html-to-image";
+import { jsPDF } from "jspdf";
 import Logo from "./components/Logo";
 import Poster, { POSTER_H, POSTER_W } from "./components/Poster";
 import Animatic, { TOTAL_SEC } from "./components/Animatic";
@@ -127,7 +128,21 @@ function StageView({
       a.download = `aqua-slash-${String(stage.num).padStart(2, "0")}-${stage.id}-A4.png`;
       a.click();
     } catch {
-      alert("PNG export failed in this browser – use Print → Save as PDF instead.");
+      alert("PNG export failed in this browser.");
+    }
+    setBusy(false);
+  };
+
+  const exportPdf = async () => {
+    if (!posterRef.current) return;
+    setBusy(true);
+    try {
+      const url = await toPng(posterRef.current, { pixelRatio: 2, cacheBust: true, width: POSTER_W, height: POSTER_H });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      pdf.addImage(url, "PNG", 0, 0, 210, 297);
+      pdf.save(`aqua-slash-${String(stage.num).padStart(2, "0")}-${stage.id}-A4.pdf`);
+    } catch {
+      alert("PDF export failed in this browser.");
     }
     setBusy(false);
   };
@@ -230,10 +245,11 @@ function StageView({
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="rounded-lg bg-emerald-400 px-4 py-2 text-xs sm:text-sm font-black text-[#061a46] hover:brightness-110 cursor-pointer"
+                  disabled={busy}
+                  onClick={exportPdf}
+                  className="rounded-lg bg-emerald-400 px-4 py-2 text-xs sm:text-sm font-black text-[#061a46] hover:brightness-110 disabled:opacity-50 cursor-pointer"
                 >
-                  ⬇ Download PDF (A4)
+                  {busy ? "Rendering…" : "⬇ Download PDF (A4)"}
                 </button>
               </div>
             </div>
@@ -287,15 +303,48 @@ function StageView({
 export default function SafetyCampaignStudio() {
   const [selectedStageId, setSelectedStageId] = useState<string | null>(null);
   const [overrides] = useOverrides();
-  const [printingAll, setPrintingAll] = useState(false);
+  const [pdfProgress, setPdfProgress] = useState<number | null>(null);
+  const batchRefs = useRef<(HTMLDivElement | null)[]>([]);
   const activeStage = selectedStageId ? stages.find((s) => s.id === selectedStageId) || null : null;
 
-  const handleDownloadAllPdf = () => {
-    setPrintingAll(true);
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => setPrintingAll(false), 1000);
-    }, 250);
+  const handleDownloadAllPdf = async () => {
+    if (pdfProgress !== null) return;
+    setPdfProgress(0);
+    // Wait two animation frames so the offscreen 10 posters mount & load images
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      for (let i = 0; i < stages.length; i++) {
+        setPdfProgress(i + 1);
+        const node = batchRefs.current[i];
+        if (!node) continue;
+        // Ensure all <img> tags inside this poster finished loading
+        const imgs = Array.from(node.querySelectorAll("img"));
+        await Promise.all(
+          imgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise<void>((res) => {
+                  img.onload = () => res();
+                  img.onerror = () => res();
+                })
+          )
+        );
+        const dataUrl = await toPng(node, {
+          pixelRatio: 2,
+          cacheBust: true,
+          width: POSTER_W,
+          height: POSTER_H,
+        });
+        if (i > 0) pdf.addPage("a4", "portrait");
+        pdf.addImage(dataUrl, "PNG", 0, 0, 210, 297);
+      }
+      pdf.save("aqua-slash-all-10-safety-posters-A4.pdf");
+    } catch {
+      alert("Could not generate PDF on this device. Try opening a single poster and using Download PNG/PDF.");
+    } finally {
+      setPdfProgress(null);
+    }
   };
 
   if (activeStage) {
@@ -319,19 +368,37 @@ export default function SafetyCampaignStudio() {
         </div>
         <button
           type="button"
+          disabled={pdfProgress !== null}
           onClick={handleDownloadAllPdf}
-          className="rounded-xl bg-[#ffd400] px-4 py-2.5 text-xs sm:text-sm font-black text-[#061a46] hover:brightness-110 shadow cursor-pointer"
+          className="rounded-xl bg-[#ffd400] px-4 py-2.5 text-xs sm:text-sm font-black text-[#061a46] hover:brightness-110 disabled:opacity-75 shadow cursor-pointer"
         >
-          ⬇ Download All Posters (PDF)
+          {pdfProgress !== null
+            ? `⏳ Building PDF (${pdfProgress}/${stages.length})…`
+            : "⬇ Download All Posters (PDF)"}
         </button>
       </div>
 
-      {printingAll && (
-        <div className="print-area fixed -left-[9999px] top-0 print:static">
-          {stages.map((st) => (
-            <div key={st.id} className="print-page">
-              <Poster stage={st} overrides={overrides} />
-            </div>
+      {pdfProgress !== null && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "fixed",
+            left: 0,
+            top: 0,
+            opacity: 0,
+            pointerEvents: "none",
+            zIndex: -1,
+          }}
+        >
+          {stages.map((st, i) => (
+            <Poster
+              key={st.id}
+              ref={(el) => {
+                batchRefs.current[i] = el;
+              }}
+              stage={st}
+              overrides={overrides}
+            />
           ))}
         </div>
       )}
