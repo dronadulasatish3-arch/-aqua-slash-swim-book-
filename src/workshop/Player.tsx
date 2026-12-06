@@ -6,7 +6,7 @@ import { clearFx } from "./three/Fx";
 import { IntroOverlay, Insets, MessageCard, Outro, ShotLabel, StageChip, Subtitle, TitleCard, Watermark } from "./Overlays";
 import { AquaAudio } from "./lib/audio";
 import { fxBus } from "./lib/fx";
-import { speak, stopSpeech } from "./lib/speech";
+import { speak, stopSpeech, unlockSpeech } from "./lib/speech";
 import { episodes } from "./lib/episodes";
 import { DURATION, type Episode } from "./lib/types";
 
@@ -126,6 +126,7 @@ export default function Player({
   }, [engine, report, stopRecording]);
 
   const play = useCallback(async () => {
+    if (!mutedRef.current) unlockSpeech();
     const a = audioRef.current;
     if (a) await a.start();
     if (engine.t >= engine.duration - 0.05) {

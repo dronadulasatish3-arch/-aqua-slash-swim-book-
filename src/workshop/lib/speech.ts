@@ -10,22 +10,61 @@ const STYLE: Record<Cue["who"], { pitch: number; rate: number; voiceIdx: number 
   dispatcher: { pitch: 0.9, rate: 1.0, voiceIdx: 0 },
 };
 
+let cachedVoices: SpeechSynthesisVoice[] = [];
+let speakTimer: number | null = null;
+
+function refreshVoices() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const v = window.speechSynthesis.getVoices();
+  if (v.length) cachedVoices = v;
+}
+
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  refreshVoices();
+  window.speechSynthesis.addEventListener?.("voiceschanged", refreshVoices);
+}
+
 function pickVoices(): SpeechSynthesisVoice[] {
-  const all = window.speechSynthesis.getVoices();
+  if (!cachedVoices.length) refreshVoices();
+  const all = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
   const en = all.filter((v) => v.lang.toLowerCase().startsWith("en"));
   const pref = [...en].sort((a, b) => {
     const score = (v: SpeechSynthesisVoice) =>
-      (v.lang.toLowerCase() === "en-in" ? 3 : 0) + (/natural|google|samantha|aria|jenny/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+      (v.lang.toLowerCase() === "en-in" ? 3 : 0) +
+      (/natural|google|samantha|aria|jenny/i.test(v.name) ? 2 : 0) +
+      (v.localService ? 0 : 1);
     return score(b) - score(a);
   });
   return pref.length ? pref : all;
+}
+
+/** Call synchronously inside a user tap/click to unlock mobile speechSynthesis. */
+export function unlockSpeech() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    const synth = window.speechSynthesis;
+    refreshVoices();
+    if (synth.paused) synth.resume();
+    if (!synth.speaking && !synth.pending) {
+      const u = new SpeechSynthesisUtterance(" ");
+      u.volume = 0;
+      u.rate = 10;
+      synth.speak(u);
+    }
+  } catch {
+    /* ignore */
+  }
 }
 
 export function speak(cue: Cue) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   if (synth.paused) synth.resume();
-  synth.cancel();
+  if (speakTimer !== null) {
+    window.clearTimeout(speakTimer);
+    speakTimer = null;
+  }
+
   const u = new SpeechSynthesisUtterance(cue.text);
   const st = STYLE[cue.who];
   const voices = pickVoices();
@@ -34,9 +73,25 @@ export function speak(cue: Cue) {
   u.pitch = st.pitch;
   u.rate = st.rate;
   u.volume = 1;
-  synth.speak(u);
+
+  // On Android Chrome, calling cancel() + speak() in the same tick can drop the new utterance.
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+    speakTimer = window.setTimeout(() => {
+      speakTimer = null;
+      synth.speak(u);
+    }, 55);
+  } else {
+    synth.speak(u);
+  }
 }
 
 export function stopSpeech() {
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (speakTimer !== null) {
+    window.clearTimeout(speakTimer);
+    speakTimer = null;
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
 }
