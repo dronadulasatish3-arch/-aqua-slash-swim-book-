@@ -29,6 +29,7 @@ import { SwimVideoDashboard } from "./components/SwimVideoDashboard";
 import { SwimLearningResources } from "./components/SwimLearningResources";
 import WorkshopSection from "./workshop/WorkshopSection";
 import { AquaCoachBot } from "./components/AquaCoachBot";
+import { StudentPopupBanner } from "./components/StudentPopupBanner";
 import { useIdentity } from "./lib/identity";
 import { AppUpdateBanner } from "./components/AppUpdateBanner";
 import { getSoundEnabled, setSoundEnabled, useSoundOn } from "./lib/sound";
@@ -700,6 +701,9 @@ function MainComicStoryApp() {
       {mainTab !== "book" && (
         <AquaCoachBot student={student} onNavigate={() => navigateMainTab("book")} />
       )}
+
+      {/* Admin-Controlled Pop-Up Announcement Modal for Students */}
+      <StudentPopupBanner />
 
       {/* 2c. Swim Comics: Illustrated Edition */}
       {mainTab === "library" && librarySubTab === "comics" && activeStory === "illustrated" && (

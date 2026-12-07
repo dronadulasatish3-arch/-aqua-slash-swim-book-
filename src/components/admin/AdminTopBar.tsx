@@ -7,7 +7,9 @@ import {
   Download,
   RotateCcw,
   Lock,
+  Megaphone,
 } from 'lucide-react';
+import { OPEN_POPUP_COMPOSER_EVENT } from '../StudentPopupBanner';
 
 export const AdminTopBar: React.FC = () => {
   const {
@@ -54,6 +56,14 @@ export const AdminTopBar: React.FC = () => {
           >
             <Edit3 className="w-3.5 h-3.5" />
             {isEditMode ? 'EDIT MODE: ON (CLICK ANY TEXT / IMAGE)' : 'ENABLE VISUAL EDITING'}
+          </button>
+
+          {/* Send Student Pop-Up Message */}
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_POPUP_COMPOSER_EVENT))}
+            className="flex items-center gap-1 rounded-lg border-2 border-black bg-amber-300 px-2.5 py-1 font-bangers text-xs tracking-wider text-black shadow-[2px_2px_0_#000] hover:bg-amber-200 cursor-pointer"
+          >
+            <Megaphone className="w-3.5 h-3.5" /> STUDENT POP-UP
           </button>
 
           {/* Admin Control Center Button */}
