@@ -60,7 +60,7 @@ export const AdminLoginModal: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+        <form onSubmit={handleSubmit} autoComplete="off" className="mt-4 space-y-3.5">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
               Email or Mobile Number
@@ -69,11 +69,14 @@ export const AdminLoginModal: React.FC = () => {
               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="text"
+                name="admin-identifier"
                 required
                 autoComplete="off"
+                readOnly
+                onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="dronadulasatish3@gmail.com or 6305252050"
+                placeholder="Enter admin email or mobile..."
                 className="w-full rounded-xl border-2 border-black bg-white py-2 pl-9 pr-3 text-sm font-medium text-slate-900 focus:outline-none focus:border-yellow-400"
               />
             </div>
@@ -87,8 +90,11 @@ export const AdminLoginModal: React.FC = () => {
               <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
               <input
                 type="password"
+                name="admin-secret"
                 required
-                autoComplete="off"
+                autoComplete="new-password"
+                readOnly
+                onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password..."
