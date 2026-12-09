@@ -176,6 +176,15 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
     };
   }, [activeStudentId]);
 
+  useEffect(() => {
+    if (faceModalOpen && !capturedPhoto && videoStreamRef.current && videoRef.current) {
+      if (videoRef.current.srcObject !== videoStreamRef.current) {
+        videoRef.current.srcObject = videoStreamRef.current;
+        videoRef.current.play().catch(() => {});
+      }
+    }
+  }, [faceModalOpen, capturedPhoto, cameraLoading]);
+
   const stopCamera = () => {
     if (videoStreamRef.current) {
       videoStreamRef.current.getTracks().forEach((track) => track.stop());
@@ -1821,29 +1830,29 @@ export function ProfileSection({ student, onNavigate }: { student: Student; onNa
                 />
               ) : (
                 <>
-                  {cameraLoading ? (
-                    <div className="text-center p-6 text-xs text-slate-400">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="h-full w-full object-cover -scale-x-100"
+                  />
+                  {cameraLoading && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/80 text-center p-6 text-xs text-slate-300 font-bold">
                       🔄 Starting camera sensor…
                     </div>
-                  ) : cameraError ? (
-                    <div className="text-center p-6 text-xs text-rose-300 font-bold">
+                  )}
+                  {cameraError && !cameraLoading && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 text-center p-6 text-xs text-rose-300 font-bold">
                       ⚠️ {cameraError}
                       <button
                         type="button"
                         onClick={startCamera}
-                        className="mt-3 block mx-auto px-3 py-1.5 rounded-xl bg-cyan-600 text-white font-bold text-xs"
+                        className="mt-3 px-3 py-1.5 rounded-xl bg-cyan-600 text-white font-bold text-xs cursor-pointer"
                       >
                         Retry Camera
                       </button>
                     </div>
-                  ) : (
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="h-full w-full object-cover -scale-x-100"
-                    />
                   )}
                   {/* Oval overlay */}
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
