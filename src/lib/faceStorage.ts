@@ -121,16 +121,20 @@ export async function syncFaceToSwimCheck(reg: FaceRegistration): Promise<{
   message: string;
 }> {
   const phoneOrId = (reg.mobile || reg.studentId || '').trim();
+  const cleanEmail = (reg.email || '').trim().toLowerCase();
+  const desc = reg.faceDescriptor && reg.faceDescriptor.length === 128 ? reg.faceDescriptor : null;
+
   const payload = {
     action: 'register',
-    fullName: reg.studentName,
+    fullName: (reg.studentName || 'Swimmer').trim(),
     phone: phoneOrId,
-    email: reg.email || '',
+    email: cleanEmail,
     jobTitle: 'Student',
     isStudent: true,
     communityId: 'COM-SOBHA',
     photoBase64: reg.photoDataUrl,
-    faceDescriptor: reg.faceDescriptor && reg.faceDescriptor.length === 128 ? reg.faceDescriptor : null,
+    faceDescriptor: desc,
+    descriptor: desc,
   };
 
   try {
@@ -154,29 +158,32 @@ export async function syncFaceToSwimCheck(reg: FaceRegistration): Promise<{
       };
     }
 
-    // If user is already registered in Swim Check, update their 128-d face template
+    // If user is already registered in Swim Check, update their face photo + 128-d template
     if (
       data.message &&
-      data.message.toLowerCase().includes('already registered') &&
-      reg.faceDescriptor &&
-      reg.faceDescriptor.length === 128
+      data.message.toLowerCase().includes('already')
     ) {
       const updRes = await fetch(CENTRAL_ATTENDANCE_API, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'updateFace',
-          fullName: reg.studentName,
+          fullName: (reg.studentName || 'Swimmer').trim(),
           phone: phoneOrId,
-          faceDescriptor: reg.faceDescriptor,
+          email: cleanEmail,
+          communityId: 'COM-SOBHA',
+          photoBase64: reg.photoDataUrl,
+          faceDescriptor: desc,
+          descriptor: desc,
         }),
         redirect: 'follow',
       });
-      const updData = (await updRes.json()) as { success?: boolean; message?: string };
+      const updData = (await updRes.json()) as { success?: boolean; message?: string; faceUrl?: string };
       if (updData.success) {
         return {
           success: true,
-          message: updData.message || 'Face ID updated in Aqua Slash Swim Check!',
+          faceUrl: updData.faceUrl || data.faceUrl || '',
+          message: updData.message || 'Face ID updated in Aqua Slash Attendance!',
         };
       }
     }
