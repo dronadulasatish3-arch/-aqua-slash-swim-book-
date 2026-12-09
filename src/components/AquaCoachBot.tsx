@@ -340,8 +340,110 @@ Instructions:
   }
 }
 
+const WORD_NUMBERS: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6,
+  seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18,
+};
+
+function parseDropRequest(q: string): { stage?: 'Glass' | 'Pool' | 'Pond'; dropId?: number } {
+  const normalized = q
+    .replace(/[^\w\s]/g, ' ')
+    .split(/\s+/)
+    .map((w) => (WORD_NUMBERS[w] !== undefined ? String(WORD_NUMBERS[w]) : w))
+    .join(' ');
+
+  const stage: 'Glass' | 'Pool' | 'Pond' | undefined = /\bglass\b/.test(normalized)
+    ? 'Glass'
+    : /\bpond\b/.test(normalized)
+    ? 'Pond'
+    : /\bpool\b/.test(normalized)
+    ? 'Pool'
+    : undefined;
+
+  const dropMatch = normalized.match(/\b(?:drop|skill|drops)\s+(\d{1,2})\b/) ||
+    (stage ? normalized.match(new RegExp(`\\b${stage.toLowerCase()}\\s+(\\d{1,2})\\b`)) : null);
+  const dropId = dropMatch ? Number(dropMatch[1]) : undefined;
+  return { stage, dropId };
+}
+
 function buildLocalFallbackReply(query: string, student: Student): Omit<ChatMessage, 'id' | 'sender'> {
   const q = query.trim().toLowerCase();
+
+  type AnySkill = {
+    stage: 'Glass' | 'Pool' | 'Pond';
+    section: Section;
+    id: number;
+    name: string;
+    short: string;
+    steps: string[];
+    cues: string[];
+    mistakes: { mistake: string; fix: string }[];
+  };
+
+  const allSkills: AnySkill[] = [
+    ...GLASS_SKILLS.map((s) => ({
+      stage: 'Glass' as const,
+      section: 'glass' as Section,
+      id: s.id,
+      name: s.name,
+      short: s.short,
+      steps: s.steps || [],
+      cues: s.cue ? [s.cue] : [],
+      mistakes: s.safety ? [{ mistake: 'Safety Note', fix: s.safety }] : [],
+    })),
+    ...SKILLS.map((s) => ({
+      stage: 'Pool' as const,
+      section: 'pool' as Section,
+      id: s.id,
+      name: s.name,
+      short: s.short,
+      steps: s.steps || [],
+      cues: s.cues || [],
+      mistakes: s.mistakes || [],
+    })),
+    ...POND_SKILLS.map((s) => ({
+      stage: 'Pond' as const,
+      section: 'pond' as Section,
+      id: s.id,
+      name: s.name,
+      short: s.short,
+      steps: s.steps || [],
+      cues: s.cues || [],
+      mistakes: s.mistakes || [],
+    })),
+  ];
+
+  // Direct lookup for "glass drop 1", "glass drop one", "pool drop 5", "pond drop 3", "drop 7"
+  const { stage: reqStage, dropId: reqDropId } = parseDropRequest(q);
+  if (reqDropId && reqDropId >= 1 && reqDropId <= 18) {
+    const exact = allSkills.find(
+      (sk) => sk.id === reqDropId && (!reqStage || sk.stage === reqStage)
+    );
+    if (exact) {
+      return {
+        text: `💧 ${exact.stage} Stage · Drop ${exact.id}: ${exact.name} — ${exact.short}`,
+        bullets: [
+          ...exact.steps.slice(0, 5).map((st, idx) => `Step ${idx + 1}: ${st}`),
+          ...(exact.mistakes[0] ? [`🛟 ${exact.mistakes[0].mistake}: ${exact.mistakes[0].fix}`] : []),
+        ],
+        cues: exact.cues,
+        action: { label: `Open in ${exact.stage} Stage →`, section: exact.section },
+      };
+    }
+  }
+
+  // Stage-level overview if asking "tell about glass drops" / "glass drops" / "pool drops" / "pond drops"
+  if (reqStage && /\b(drop|drops|skill|skills)\b/.test(q) && !reqDropId) {
+    const stageSkills = allSkills.filter((sk) => sk.stage === reqStage);
+    return {
+      text: `💧 ${reqStage} Stage (${stageSkills.length} Drops) — Tap any Drop below in ${reqStage} Stage to watch its animation & steps:`,
+      bullets: stageSkills.slice(0, 6).map((sk) => `• Drop ${sk.id}: ${sk.name} — ${sk.short}`),
+      cues: [`${stageSkills.length} Drops Total`, '1 Skill = 1 Drop', `${reqStage} Stage`],
+      action: { label: `Open ${reqStage} Stage →`, section: reqStage.toLowerCase() as Section },
+    };
+  }
+
   const words = q
     .replace(/[^\w\s]/g, ' ')
     .split(/\s+/)
@@ -363,50 +465,6 @@ function buildLocalFallbackReply(query: string, student: Student): Omit<ChatMess
       bestTopic = { topic, score };
     }
   }
-
-  type AnySkill = {
-    stage: 'Glass' | 'Pool' | 'Pond';
-    section: Section;
-    id: number;
-    name: string;
-    short: string;
-    steps: string[];
-    cues: string[];
-    mistakes: { mistake: string; fix: string }[];
-  };
-
-  const allSkills: AnySkill[] = [
-    ...POND_SKILLS.map((s) => ({
-      stage: 'Pond' as const,
-      section: 'pond' as Section,
-      id: s.id,
-      name: s.name,
-      short: s.short,
-      steps: s.steps || [],
-      cues: s.cues || [],
-      mistakes: s.mistakes || [],
-    })),
-    ...SKILLS.map((s) => ({
-      stage: 'Pool' as const,
-      section: 'pool' as Section,
-      id: s.id,
-      name: s.name,
-      short: s.short,
-      steps: s.steps || [],
-      cues: s.cues || [],
-      mistakes: s.mistakes || [],
-    })),
-    ...GLASS_SKILLS.map((s) => ({
-      stage: 'Glass' as const,
-      section: 'glass' as Section,
-      id: s.id,
-      name: s.name,
-      short: s.short,
-      steps: s.steps || [],
-      cues: s.cue ? [s.cue] : [],
-      mistakes: [],
-    })),
-  ];
 
   let bestSkill: { skill: AnySkill; score: number } | null = null;
   for (const sk of allSkills) {
