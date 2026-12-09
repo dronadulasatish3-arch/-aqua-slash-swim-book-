@@ -17,7 +17,7 @@ export interface GlassAnim {
   splashes?: { t: number; x: number }[];
 }
 
-const DECK: Camera = { name: 'Pool-deck view', z: 1.4, cx: 230, cy: 235 };
+const DECK: Camera = { name: 'Pool-deck view', z: 1.25, cx: 185, cy: 190 };
 const WATER: Camera = { name: 'Water-level view', z: 1.55, cx: 300, cy: 240 };
 const CLOSE: Camera = { name: 'Close-up view', z: 1.75, cx: 300, cy: 245 };
 const SPLIT: Camera = { name: 'Above / underwater split view', z: 1.85, cx: 280, cy: G_SURFACE, split: true };
@@ -32,16 +32,18 @@ export const GLASS_ANIMS: Record<number, GlassAnim> = {
     duration: 6500,
     camera: DECK,
     phases: [
-      { label: 'Walk to the edge', end: 0.35 },
-      { label: 'Look at the water', end: 0.7, hl: ['head'] },
+      { label: 'Walk on the deck', end: 0.4 },
+      { label: 'Look at the water', end: 0.72, hl: ['head'] },
       { label: 'Breathe calmly', end: 1 },
     ],
-    pose: keys({ ...STAND, x: 90, y: 150, facing: -1 }, [
-      [0, {}],
-      [0.35, { x: 190, y: 150 }],
-      [0.55, { x: 210, y: 150, head: -18 }],
-      [0.8, { head: -14, aN: [16, 10], aF: [10, 10] }],
-      [1, { head: -10 }],
+    pose: keys({ ...STAND, x: 35, y: 148, facing: -1 }, [
+      [0, { lN: [16, -8], lF: [-14, -4], aN: [-10, 8], aF: [14, 8] }],
+      [0.14, { x: 65, y: 147, lN: [-14, -4], lF: [16, -8], aN: [14, 8], aF: [-10, 8] }],
+      [0.28, { x: 98, y: 148, lN: [16, -8], lF: [-14, -4], aN: [-10, 8], aF: [14, 8] }],
+      [0.42, { x: 125, y: 148, lN: [2, 0], lF: [-3, 0], aN: [18, 12], aF: [10, 10] }],
+      [0.62, { x: 125, y: 148, head: -18 }],
+      [0.82, { x: 125, y: 148, head: -14, aN: [16, 10], aF: [10, 10] }],
+      [1, { x: 125, y: 148, head: -10 }],
     ]),
   },
   2: {

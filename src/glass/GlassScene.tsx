@@ -188,15 +188,20 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
               AQUA SLASH · LEARNING POOL
             </text>
             {/* rail + steps on the deck */}
-            <rect x={130} y={90} width={8} height={110} rx={4} fill="#e2f6ff" stroke="#8fd6ef" strokeWidth={2} />
+            <rect x={130} y={90} width={8} height={106} rx={4} fill="#e2f6ff" stroke="#8fd6ef" strokeWidth={2} />
             <rect x={130} y={90} width={100} height={8} rx={4} fill="#e2f6ff" stroke="#8fd6ef" strokeWidth={2} />
             {[0, 1, 2].map((i) => (
               <rect key={i} x={150 + i * 26} y={150 + i * 18} width={70 - i * 20} height={12} fill="#eaf7ff" stroke="#9fd6ea" />
             ))}
 
+            {/* solid pool deck & wall on left */}
+            <rect x={-400} y={196} width={555} height={G_FLOOR - 196 + 140} fill="#cbd5e1" />
+            <rect x={-400} y={196} width={558} height={12} rx={3} fill="#f8fafc" stroke="#94a3b8" strokeWidth={1.5} />
+            <rect x={145} y={208} width={10} height={G_FLOOR - 208 + 140} fill="#94a3b8" />
+
             {/* water body */}
-            <rect x={G_WALL_X - 40} y={G_SURFACE} width={900} height={G_FLOOR - G_SURFACE + 10} fill="url(#glWater)" />
-            <rect x={G_WALL_X - 40} y={G_FLOOR} width={900} height={140} fill="url(#glGround)" />
+            <rect x={155} y={G_SURFACE} width={760} height={G_FLOOR - G_SURFACE + 10} fill="url(#glWater)" />
+            <rect x={155} y={G_FLOOR} width={760} height={140} fill="url(#glGround)" />
             <path d={`M ${G_WALL_X - 40} ${G_FLOOR} L 900 ${G_FLOOR}`} stroke="#ffffff" strokeOpacity={0.4} strokeWidth={2} />
             {Array.from({ length: 6 }).map((_, i) => (
               <ellipse key={i} cx={200 + i * 130} cy={G_FLOOR - 4} rx={22} ry={3} fill="#ffffff" opacity={0.16 + Math.sin(time * 0.002 + i) * 0.08} />
@@ -210,7 +215,7 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
 
             <Swimmer pose={pose} hl={hl} />
 
-            <path d={`${surfacePath} L 900 ${G_FLOOR} L ${G_WALL_X - 40} ${G_FLOOR} Z`} fill="url(#glTint)" />
+            <path d={`${surfacePath} L 900 ${G_FLOOR} L 155 ${G_FLOOR} Z`} fill="url(#glTint)" />
             <path d={surfacePath} stroke="#effcff" strokeWidth={cam.split ? 2.4 : 2} fill="none" opacity={0.95} />
 
             {ripples.current.map((r, i) => {
