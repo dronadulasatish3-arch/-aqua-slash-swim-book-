@@ -67,7 +67,7 @@ export function PondSection({
     setOpenId(id);
     if (soundOn) sfx.click();
     requestAnimationFrame(() =>
-      detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      pondRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     );
   };
 
@@ -130,7 +130,7 @@ export function PondSection({
 
       {/* Interactive Swimmer Animation Scene */}
       <div ref={pondRef} className="mb-6 scroll-mt-28">
-        <PondScene skillId={heroId} soundOn={soundOn} />
+        <PondScene key={heroId} skillId={heroId} soundOn={soundOn} />
       </div>
 
       {/* Drop Selection & Overview */}

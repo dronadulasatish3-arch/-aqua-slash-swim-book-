@@ -97,7 +97,7 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
     if (st === 'AVAILABLE') dispatch({ type: 'OPEN', id });
     setOpenId(id);
     if (soundOn) sfx.click();
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    requestAnimationFrame(() => glassRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
 
   const complete = (id: number) => {
@@ -132,7 +132,7 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
 
       {/* THE SWIMMER — real swim animation for the current skill, same quality as the Pool */}
       <div ref={glassRef} className="mb-5 scroll-mt-28">
-        <GlassScene skillId={heroId} soundOn={soundOn} />
+        <GlassScene key={heroId} skillId={heroId} soundOn={soundOn} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
