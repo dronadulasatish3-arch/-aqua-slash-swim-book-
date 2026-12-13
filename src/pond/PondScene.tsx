@@ -25,9 +25,19 @@ const crossed = (prev: number, cur: number, e: number) =>
 export function PondScene({
   skillId,
   soundOn,
+  onPrev,
+  onNext,
+  nextLabel,
+  onAddDrop,
+  isCompleted,
 }: {
   skillId: number;
   soundOn: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  onAddDrop?: () => void;
+  isCompleted?: boolean;
 }) {
   const reduced = useState(prefersReduced)[0];
   const skill = getPondSkill(skillId);
@@ -180,7 +190,7 @@ export function PondScene({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#06214a] px-3.5 py-2.5 text-white sm:px-5 sm:py-3">
         <div className="min-w-0">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-cyan-300 sm:text-xs">
-            Pond Stage · Level {skill.level} · Drop {skill.id} of 18
+            Pond Stage · Level {skill.level} · Drop {skill.id + 36} of 54
           </p>
           <p className="font-display text-xs sm:text-sm font-bold text-white leading-snug truncate">
             {skill.name}
@@ -380,22 +390,58 @@ export function PondScene({
           </button>
         </div>
 
-        {/* Phase step pills */}
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {anim.phases.map((p, i) => (
-            <button
-              key={p.label}
-              onClick={() => seek(i === 0 ? 0 : anim.phases[i - 1].end + 0.02)}
-              className={cn(
-                'rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer',
-                i === currentPhaseIndex
-                  ? 'bg-cyan-400 text-[#06214a] font-black'
-                  : 'bg-white/10 text-slate-300 hover:bg-white/20'
-              )}
-            >
-              {i + 1}. {p.label}
-            </button>
-          ))}
+        {/* Phase step pills + Last/Next */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {anim.phases.map((p, i) => (
+              <button
+                key={p.label}
+                onClick={() => seek(i === 0 ? 0 : anim.phases[i - 1].end + 0.02)}
+                className={cn(
+                  'rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer',
+                  i === currentPhaseIndex
+                    ? 'bg-cyan-400 text-[#06214a] font-black'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                )}
+              >
+                {i + 1}. {p.label}
+              </button>
+            ))}
+          </div>
+
+          {(onPrev || onNext || onAddDrop || isCompleted) && (
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+              {isCompleted ? (
+                <span className="rounded-xl bg-emerald-500/25 border border-emerald-300/40 px-3 py-1.5 text-xs font-black text-emerald-200">
+                  ✓ Drop Added
+                </span>
+              ) : onAddDrop ? (
+                <button
+                  type="button"
+                  onClick={onAddDrop}
+                  className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
+                >
+                  💧 Add Drop
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={!onPrev}
+                onClick={onPrev}
+                className="rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
+              >
+                ⏮ Last
+              </button>
+              <button
+                type="button"
+                disabled={!onNext}
+                onClick={onNext}
+                className="rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
+              >
+                {nextLabel || 'Next ⏭'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

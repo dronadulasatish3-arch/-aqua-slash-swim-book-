@@ -70,6 +70,12 @@ interface Props {
   status?: ReactNode;
   banner?: ReactNode;
   panel?: ReactNode;
+  onPrev?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  onAddDrop?: () => void;
+  isCompleted?: boolean;
+  busy?: boolean;
 }
 
 const prefersReduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -79,7 +85,7 @@ function crossed(prev: number, cur: number, e: number) {
 }
 
 export function PoolScene(props: Props) {
-  const { skillId, mode, studentState, level, poolComplete, activeDrop, settled, completedCount, milestones, soundOn, top, status, banner, panel } = props;
+  const { skillId, mode, studentState, level, poolComplete, activeDrop, settled, completedCount, milestones, soundOn, top, status, banner, panel, onPrev, onNext, nextLabel, onAddDrop, isCompleted, busy } = props;
   const reduced = useMemo(prefersReduced, []);
   const anim = getAnim(skillId);
   const skill = getSkill(skillId);
@@ -427,7 +433,7 @@ export function PoolScene(props: Props) {
                 Pool Level {lvl.id} · {lvl.name}
               </p>
               <p className="font-display text-sm font-semibold sm:text-lg truncate">
-                💧 Drop {skill.id} — {skill.name}
+                💧 Drop {skill.id + 18} — {skill.name}
               </p>
             </>
           ) : (
@@ -778,10 +784,46 @@ export function PoolScene(props: Props) {
                 </div>
               </div>
             </div>
-            <p className="mt-2.5 text-xs leading-relaxed text-sky-100/80 sm:text-sm">
-              <span className="font-bold text-cyan-300">👁 What you see: </span>
-              {skill.animText}
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs leading-relaxed text-sky-100/80 sm:text-sm">
+                <span className="font-bold text-cyan-300">👁 What you see: </span>
+                {skill.animText}
+              </p>
+              {(onPrev || onNext || onAddDrop || isCompleted) && (
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+                  {isCompleted ? (
+                    <span className="rounded-xl bg-emerald-500/25 border border-emerald-300/40 px-3 py-1.5 text-xs font-black text-emerald-200">
+                      ✓ Drop Added
+                    </span>
+                  ) : onAddDrop ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={onAddDrop}
+                      className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 disabled:opacity-45 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
+                    >
+                      💧 Add Drop
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={!onPrev}
+                    onClick={onPrev}
+                    className="rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
+                  >
+                    ⏮ Last
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!onNext}
+                    onClick={onNext}
+                    className="rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
+                  >
+                    {nextLabel || 'Next ⏭'}
+                  </button>
+                </div>
+              )}
+            </div>
           </>
         ) : (
           <>

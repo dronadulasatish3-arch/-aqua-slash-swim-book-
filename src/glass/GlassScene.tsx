@@ -17,7 +17,25 @@ const crossed = (prev: number, cur: number, e: number) => (prev <= cur ? prev < 
  * GLASS — a real swimmer performing the current skill, in a friendly shallow learning pool.
  * Same swimmer model & rendering quality as the Pool, tuned for Glass's beginner skills.
  */
-export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boolean }) {
+export function GlassScene({
+  skillId,
+  soundOn,
+  onPrev,
+  onNext,
+  nextLabel,
+  onAddDrop,
+  isCompleted,
+  busy,
+}: {
+  skillId: number;
+  soundOn: boolean;
+  onPrev?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  onAddDrop?: () => void;
+  isCompleted?: boolean;
+  busy?: boolean;
+}) {
   const reduced = useState(prefersReduced)[0];
   const skill = getGlassSkill(skillId);
   const anim = getGlassAnim(skillId);
@@ -77,8 +95,8 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
           }
         });
         const lm = landmarks(pose);
-        if (pose.bubbles > 0 && lm.mouth.y > G_SURFACE + 2 && Math.random() < pose.bubbles * dt * (reduced ? 0.004 : 0.015)) {
-          bubbles.current.push({ x: lm.mouth.x, y: lm.mouth.y, r: 1.3 + Math.random() * 2.6, ph: Math.random() * 6, vy: 0.026 + Math.random() * 0.026 });
+        if (pose.bubbles > 0 && lm.mouth.y >= G_SURFACE - 3 && Math.random() < pose.bubbles * dt * (reduced ? 0.008 : 0.032)) {
+          bubbles.current.push({ x: lm.mouth.x + (Math.random() - 0.5) * 6, y: Math.max(G_SURFACE + 2, lm.mouth.y), r: 1.6 + Math.random() * 3.0, ph: Math.random() * 6, vy: 0.026 + Math.random() * 0.028 });
         }
         if (soundRef.current && firstLoop && prevPose.current.bubbles < 0.5 && pose.bubbles >= 0.5) sfx.bubbles();
       }
@@ -187,13 +205,6 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
             <text x={640} y={40} textAnchor="middle" fontSize="16" fontWeight={800} fill="#06214a" opacity="0.12" letterSpacing={4}>
               AQUA SLASH · LEARNING POOL
             </text>
-            {/* rail + steps on the deck */}
-            <rect x={130} y={90} width={8} height={106} rx={4} fill="#e2f6ff" stroke="#8fd6ef" strokeWidth={2} />
-            <rect x={130} y={90} width={100} height={8} rx={4} fill="#e2f6ff" stroke="#8fd6ef" strokeWidth={2} />
-            {[0, 1, 2].map((i) => (
-              <rect key={i} x={150 + i * 26} y={150 + i * 18} width={70 - i * 20} height={12} fill="#eaf7ff" stroke="#9fd6ea" />
-            ))}
-
             {/* solid pool deck & wall on left */}
             <rect x={-400} y={196} width={555} height={G_FLOOR - 196 + 140} fill="#cbd5e1" />
             <rect x={-400} y={196} width={558} height={12} rx={3} fill="#f8fafc" stroke="#94a3b8" strokeWidth={1.5} />
@@ -202,6 +213,51 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
             {/* water body */}
             <rect x={155} y={G_SURFACE} width={760} height={G_FLOOR - G_SURFACE + 10} fill="url(#glWater)" />
             <rect x={155} y={G_FLOOR} width={760} height={140} fill="url(#glGround)" />
+
+            {/* stainless-steel pool ladder anchored on deck & going into water */}
+            <g>
+              {/* back rail */}
+              <path
+                d="M 118 196 L 118 150 C 118 134 152 134 154 152 L 160 315 C 160 322 155 325 150 325"
+                fill="none"
+                stroke="#94a3b8"
+                strokeWidth={5}
+                strokeLinecap="round"
+              />
+              {/* 3 ladder steps submerged in water */}
+              {[228, 260, 292].map((sy, idx) => (
+                <rect
+                  key={idx}
+                  x={156 + idx * 1}
+                  y={sy}
+                  width={26}
+                  height={6}
+                  rx={2}
+                  fill="#e2e8f0"
+                  stroke="#64748b"
+                  strokeWidth={1.2}
+                />
+              ))}
+              {/* front rail */}
+              <path
+                d="M 132 196 L 132 146 C 132 128 170 128 172 148 L 178 320 C 178 327 172 330 166 330"
+                fill="none"
+                stroke="#f1f5f9"
+                strokeWidth={6}
+                strokeLinecap="round"
+              />
+              <path
+                d="M 132 196 L 132 146 C 132 128 170 128 172 148 L 178 320"
+                fill="none"
+                stroke="#64748b"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                opacity={0.55}
+              />
+              {/* deck anchor plates */}
+              <rect x={112} y={193} width={12} height={4} rx={1.5} fill="#64748b" />
+              <rect x={126} y={193} width={12} height={4} rx={1.5} fill="#64748b" />
+            </g>
             <path d={`M ${G_WALL_X - 40} ${G_FLOOR} L 900 ${G_FLOOR}`} stroke="#ffffff" strokeOpacity={0.4} strokeWidth={2} />
             {Array.from({ length: 6 }).map((_, i) => (
               <ellipse key={i} cx={200 + i * 130} cy={G_FLOOR - 4} rx={22} ry={3} fill="#ffffff" opacity={0.16 + Math.sin(time * 0.002 + i) * 0.08} />
@@ -213,7 +269,7 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
               <path d="M 0 0 A16 16 0 0 1 16 0 L 0 16 Z" fill="#7dd3fc" />
             </g>
 
-            <Swimmer pose={pose} hl={hl} />
+            <Swimmer pose={pose} hl={hl} noGoggles={skillId === 14} />
 
             <path d={`${surfacePath} L 900 ${G_FLOOR} L 155 ${G_FLOOR} Z`} fill="url(#glTint)" />
             <path d={surfacePath} stroke="#effcff" strokeWidth={cam.split ? 2.4 : 2} fill="none" opacity={0.95} />
@@ -294,10 +350,46 @@ export function GlassScene({ skillId, soundOn }: { skillId: number; soundOn: boo
             </div>
           </div>
         </div>
-        <p className="mt-2.5 text-xs leading-relaxed text-sky-100/80 sm:text-sm">
-          <span className="font-bold text-cyan-300">👁 What you see: </span>
-          {skill.short}
-        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs leading-relaxed text-sky-100/80 sm:text-sm">
+            <span className="font-bold text-cyan-300">👁 What you see: </span>
+            {skill.short}
+          </p>
+          {(onPrev || onNext || onAddDrop || isCompleted) && (
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0 ml-auto">
+              {isCompleted ? (
+                <span className="rounded-xl bg-emerald-500/25 border border-emerald-300/40 px-3 py-1.5 text-xs font-black text-emerald-200">
+                  ✓ Drop Added
+                </span>
+              ) : onAddDrop ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={onAddDrop}
+                  className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 disabled:opacity-45 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
+                >
+                  💧 Add Drop
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={!onPrev}
+                onClick={onPrev}
+                className="rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
+              >
+                ⏮ Last
+              </button>
+              <button
+                type="button"
+                disabled={!onNext}
+                onClick={onNext}
+                className="rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
+              >
+                {nextLabel || 'Next ⏭'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

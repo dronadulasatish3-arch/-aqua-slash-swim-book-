@@ -130,7 +130,21 @@ export function PondSection({
 
       {/* Interactive Swimmer Animation Scene */}
       <div ref={pondRef} className="mb-6 scroll-mt-28">
-        <PondScene key={heroId} skillId={heroId} soundOn={soundOn} />
+        <PondScene
+          key={heroId}
+          skillId={heroId}
+          soundOn={soundOn}
+          onPrev={heroId > 1 ? () => open(heroId - 1) : undefined}
+          onNext={heroId < 18 ? () => open(heroId + 1) : onGoNext}
+          nextLabel={heroId === 18 ? '🏠 Journey Home →' : undefined}
+          isCompleted={pondSkillState(state, heroId) === 'COMPLETED'}
+          onAddDrop={() => {
+            if (pondSkillState(state, heroId) === 'AVAILABLE') {
+              dispatch({ type: 'OPEN', id: heroId });
+            }
+            complete(heroId);
+          }}
+        />
       </div>
 
       {/* Drop Selection & Overview */}

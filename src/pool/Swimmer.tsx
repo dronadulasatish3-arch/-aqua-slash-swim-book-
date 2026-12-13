@@ -38,7 +38,7 @@ function Limb({ origin, a, l1, l2, w1, w2, color, glow, end }: LimbProps) {
   );
 }
 
-export function Swimmer({ pose, hl }: { pose: Pose; hl: Set<Part> }) {
+export function Swimmer({ pose, hl, noGoggles }: { pose: Pose; hl: Set<Part>; noGoggles?: boolean }) {
   const has = (p: Part) => hl.has(p);
   const armN = has('arms') || has('armN');
   const armF = has('arms') || has('armF');
@@ -81,14 +81,29 @@ export function Swimmer({ pose, hl }: { pose: Pose; hl: Set<Part> }) {
         {/* cap */}
         <path d="M -12.8 4.6 A 13.6 13.6 0 0 1 8.7 -10.4 Q -1 -4 -12.8 4.6 Z" fill={CAP} />
         <path d="M -5 -9.5 q 1.6 2.4 0 3.6 q -1.6 -1.2 0 -3.6 z" fill="#fff" opacity={0.9} />
-        {/* goggles */}
-        <line x1={fc} y1={-2} x2={-13} y2={-1} stroke="#0b1d3a" strokeWidth={1.6} opacity={1 - r * 0.7} />
-        <ellipse cx={fc + 4.5 * r} cy={-2.4} rx={lerp(2.4, 3.6, r)} ry={2.6} fill="#0b1d3a" />
-        <ellipse cx={fc + 4.5 * r - 0.6} cy={-3.2} rx={1} ry={0.8} fill={STRIPE} />
-        {r > 0.15 && (
+        {/* goggles (or bare open eye when noGoggles is set, e.g. Glass Drop 14) */}
+        {noGoggles ? (
           <>
-            <ellipse cx={fc - 4.5 * r} cy={-2.4} rx={3.6 * r} ry={2.6} fill="#0b1d3a" opacity={clamp(r * 2)} />
-            <ellipse cx={fc - 4.5 * r - 0.6} cy={-3.2} rx={r} ry={0.8} fill={STRIPE} opacity={clamp(r * 2)} />
+            <ellipse cx={fc + 4.5 * r} cy={-2.4} rx={2.2} ry={1.8} fill="#ffffff" />
+            <circle cx={fc + 4.5 * r + 0.5} cy={-2.4} r={1.05} fill="#0b1d3a" />
+            {r > 0.15 && (
+              <>
+                <ellipse cx={fc - 4.5 * r} cy={-2.4} rx={2.2 * r} ry={1.8} fill="#ffffff" opacity={clamp(r * 2)} />
+                <circle cx={fc - 4.5 * r + 0.4 * r} cy={-2.4} r={1.05 * r} fill="#0b1d3a" opacity={clamp(r * 2)} />
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <line x1={fc} y1={-2} x2={-13} y2={-1} stroke="#0b1d3a" strokeWidth={1.6} opacity={1 - r * 0.7} />
+            <ellipse cx={fc + 4.5 * r} cy={-2.4} rx={lerp(2.4, 3.6, r)} ry={2.6} fill="#0b1d3a" />
+            <ellipse cx={fc + 4.5 * r - 0.6} cy={-3.2} rx={1} ry={0.8} fill={STRIPE} />
+            {r > 0.15 && (
+              <>
+                <ellipse cx={fc - 4.5 * r} cy={-2.4} rx={3.6 * r} ry={2.6} fill="#0b1d3a" opacity={clamp(r * 2)} />
+                <ellipse cx={fc - 4.5 * r - 0.6} cy={-3.2} rx={r} ry={0.8} fill={STRIPE} opacity={clamp(r * 2)} />
+              </>
+            )}
           </>
         )}
         {/* mouth */}

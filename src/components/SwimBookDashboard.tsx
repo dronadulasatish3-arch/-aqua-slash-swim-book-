@@ -383,6 +383,7 @@ function PoolApp({
 
         <div ref={poolRef} className="scroll-mt-20">
           <PoolScene
+            key={viewSkill}
             skillId={viewSkill}
             mode={mode}
             studentState={studentState}
@@ -395,6 +396,37 @@ function PoolApp({
             onDropSettled={onDropSettled}
             onStudentStep={onStudentStep}
             soundOn={soundOn}
+            onPrev={
+              viewSkill > 1
+                ? () => {
+                    const target = viewSkill - 1;
+                    setSelectedLevel(getSkill(target).level);
+                    setViewSkill(target);
+                    if (view.type === 'skill') setView({ type: 'skill', id: target });
+                    if (soundOn) sfx.click();
+                  }
+                : undefined
+            }
+            onNext={
+              viewSkill < 18
+                ? () => {
+                    const target = viewSkill + 1;
+                    setSelectedLevel(getSkill(target).level);
+                    setViewSkill(target);
+                    if (view.type === 'skill') setView({ type: 'skill', id: target });
+                    if (soundOn) sfx.click();
+                  }
+                : () => onNavigate('pond')
+            }
+            nextLabel={viewSkill === 18 ? '🪷 Pond Stage →' : undefined}
+            isCompleted={skillState(state, viewSkill) === 'COMPLETED'}
+            busy={uiLocked}
+            onAddDrop={() => {
+              if (skillState(state, viewSkill) === 'AVAILABLE') {
+                dispatch({ type: 'SKILL_OPENED', skillId: viewSkill });
+              }
+              completeSkill(viewSkill);
+            }}
             top={<DropRail state={state} viewSkill={viewSkill} disabled={uiLocked} onPick={preview} />}
             status={
               <span className={cn('rounded-full px-3 py-1 text-[10px] font-extrabold shadow sm:text-xs', visMeta.chip)}>

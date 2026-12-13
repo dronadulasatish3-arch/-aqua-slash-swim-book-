@@ -102,6 +102,9 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
 
   const complete = (id: number) => {
     if (busy || !glassReady(state, id)) return;
+    if (glassSkillState(state, id) === 'AVAILABLE') {
+      dispatch({ type: 'OPEN', id });
+    }
     dispatch({ type: 'COMPLETE', id });
     setOpenId(null);
     requestAnimationFrame(() => glassRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -132,7 +135,17 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
 
       {/* THE SWIMMER — real swim animation for the current skill, same quality as the Pool */}
       <div ref={glassRef} className="mb-5 scroll-mt-28">
-        <GlassScene key={heroId} skillId={heroId} soundOn={soundOn} />
+        <GlassScene
+          key={heroId}
+          skillId={heroId}
+          soundOn={soundOn}
+          onPrev={heroId > 1 ? () => open(heroId - 1) : undefined}
+          onNext={heroId < 18 ? () => open(heroId + 1) : onGoPool}
+          nextLabel={heroId === 18 ? '🏊 Pool Stage →' : undefined}
+          isCompleted={glassSkillState(state, heroId) === 'COMPLETED'}
+          busy={busy}
+          onAddDrop={() => complete(heroId)}
+        />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
