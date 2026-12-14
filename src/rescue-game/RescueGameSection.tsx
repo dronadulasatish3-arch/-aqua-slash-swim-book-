@@ -45,8 +45,16 @@ export default function RescueGameSection() {
     [save],
   );
 
+  const isPlayingFull = screen === 'game';
+
   return (
-    <div className="rescue-game-root relative w-full h-[calc(100dvh-112px)] md:h-[calc(100dvh-76px)] min-h-[480px] overflow-hidden bg-[#0b2545]">
+    <div
+      className={
+        isPlayingFull
+          ? 'rescue-game-root fixed inset-0 z-[60] overflow-hidden bg-[#06182e]'
+          : 'rescue-game-root relative w-full h-[calc(100dvh-112px)] md:h-[calc(100dvh-76px)] min-h-[480px] overflow-hidden bg-[#0b2545]'
+      }
+    >
       {screen === 'menu' && (
         <Menu
           save={save}
