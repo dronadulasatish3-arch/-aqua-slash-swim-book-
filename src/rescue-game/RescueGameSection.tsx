@@ -46,7 +46,7 @@ export default function RescueGameSection() {
   );
 
   return (
-    <div className="rescue-game-root relative w-full h-[calc(100dvh-76px)] min-h-[540px] overflow-hidden bg-[#0b2545]">
+    <div className="rescue-game-root relative w-full h-[calc(100dvh-112px)] md:h-[calc(100dvh-76px)] min-h-[480px] overflow-hidden bg-[#0b2545]">
       {screen === 'menu' && (
         <Menu
           save={save}

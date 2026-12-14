@@ -99,16 +99,63 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
   const pct = hud ? Math.round(hud.progress * 100) : 0;
 
   return (
-    <div className="flex h-full w-full items-center justify-center bg-[#06182e]">
+    <div className="flex h-full w-full flex-col items-center justify-between sm:justify-center bg-[#06182e] py-2 sm:py-0">
+      {/* Mobile Portrait Top HUD (outside canvas so pool view stays 100% clear) */}
+      {hud && !intro && (
+        <div className="w-full px-2.5 sm:hidden shrink-0">
+          <div className="flex items-start gap-2">
+            <div className="cel min-w-0 flex-1 rounded-xl bg-white/95 px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-full bg-[#ffd23f] px-2 py-0.5 text-[9px] font-black uppercase">
+                  {MODE_INFO[mode].icon} Mission
+                </span>
+                <span className="truncate text-xs font-black uppercase">{hud.mission}</span>
+              </div>
+              <div className="mt-0.5 text-[11px] font-bold leading-tight text-[#0b2545]">
+                <span className="text-[#1e88e5]">▶ </span>{hud.objective}
+              </div>
+            </div>
+            <div className="cel shrink-0 rounded-xl bg-white/95 px-2.5 py-1 text-center">
+              <div className="text-[10px] font-black uppercase">Step {Math.min(hud.step, hud.steps)}/{hud.steps}</div>
+              <div className="mt-0.5 h-1.5 w-16 overflow-hidden rounded-full border border-[#0b2545] bg-[#eceff1]">
+                <div className="h-full bg-[#43a047] transition-all duration-500" style={{ width: `${pct}%` }} />
+              </div>
+              <div className="mt-0.5 text-[10px] font-black text-[#0b2545]">⭐ {hud.xp} XP</div>
+            </div>
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <button
+              onClick={() => setTipOpen((o) => !o)}
+              className="cel rounded-full bg-[#e1f5fe] px-2.5 py-1 text-[10px] font-black uppercase text-[#0b2545]"
+            >
+              💡 {tipOpen ? 'Hide Tip' : 'Coach Tip'}
+            </button>
+            <div className="flex items-center gap-1.5">
+              <button onClick={() => onSound(!sound)} className="cel grid h-8 w-8 place-items-center rounded-full bg-white text-xs font-black">{sound ? '🔊' : '🔇'}</button>
+              <button onClick={restart} className="cel grid h-8 w-8 place-items-center rounded-full bg-white text-xs font-black">↺</button>
+              <button onClick={() => pause(true)} className="cel grid h-8 w-8 place-items-center rounded-full bg-[#ffd23f] text-xs font-black">⏸</button>
+            </div>
+          </div>
+          {tipOpen && (
+            <button
+              onClick={() => setTipOpen(false)}
+              className="cel pop mt-1.5 w-full rounded-xl bg-[#e1f5fe] px-2.5 py-1.5 text-left text-[11px] font-bold text-[#0b2545]"
+            >
+              <span className="font-black text-[#1e88e5]">💡 Tip: </span>{hud.tip}
+            </button>
+          )}
+        </div>
+      )}
+
       <div
-        className="@container relative overflow-hidden bg-[#0b2545]"
+        className="@container relative overflow-hidden bg-[#0b2545] shrink-0"
         style={{ width: 'min(100%, calc((100dvh - 88px) * 16 / 9))', maxHeight: '100%', aspectRatio: '16 / 9', containerType: 'inline-size' }}
       >
         <canvas ref={canvasRef} className="block h-full w-full" style={{ touchAction: 'none' }} />
 
-        {/* HUD */}
+        {/* Desktop / Landscape HUD (hidden on mobile portrait) */}
         {hud && !intro && (
-          <>
+          <div className="hidden sm:block">
             <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start gap-[1cqw] p-[1cqw]">
               <div className="cel min-w-0 flex-1 rounded-[1.2cqw] bg-white/95 px-[1.2cqw] py-[0.6cqw]" style={{ maxWidth: '50cqw' }}>
                 <div className="flex items-center gap-[0.8cqw]">
@@ -160,11 +207,15 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
                 </button>
               )}
             </div>
-          </>
+          </div>
         )}
 
-        {/* touch controls */}
-        {touch && !intro && !paused && <TouchControls game={gameRef} />}
+        {/* Desktop / Landscape touch controls */}
+        {touch && !intro && !paused && (
+          <div className="hidden sm:block">
+            <TouchControls game={gameRef} />
+          </div>
+        )}
 
         {/* intro / safety reminder */}
         {intro && (
@@ -216,6 +267,13 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
           </Overlay>
         )}
       </div>
+
+      {/* Mobile Portrait Bottom Gamepad Bar (below canvas so pool stays clear) */}
+      {touch && !intro && !paused && (
+        <div className="w-full px-4 pb-2 pt-1 sm:hidden shrink-0">
+          <TouchControls game={gameRef} docked />
+        </div>
+      )}
     </div>
   );
 }
@@ -245,13 +303,13 @@ function Key({ k, t }: { k: string; t: string }) {
 function Overlay({ children }: { children: ReactNode }) {
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center overflow-y-auto bg-[#0b2545]/80 p-[2cqw] backdrop-blur-sm">
-      <div className="cel pop w-full max-w-[72cqw] rounded-[2cqw] bg-[#e1f5fe] p-[2cqw]">{children}</div>
+      <div className="cel pop w-full max-w-[92%] sm:max-w-[72cqw] rounded-2xl sm:rounded-[2cqw] bg-[#e1f5fe] p-3 sm:p-[2cqw]">{children}</div>
     </div>
   );
 }
 
 /* ---------------- Touch controls ---------------- */
-function TouchControls({ game }: { game: React.RefObject<Game | null> }) {
+function TouchControls({ game, docked }: { game: React.RefObject<Game | null>; docked?: boolean }) {
   const base = useRef<HTMLDivElement>(null);
   const pid = useRef<number | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
@@ -284,6 +342,49 @@ function TouchControls({ game }: { game: React.RefObject<Game | null> }) {
     onPointerUp: () => (which === 'jump' ? game.current?.input.setJump(false) : game.current?.input.setInteract(false)),
     onPointerCancel: () => (which === 'jump' ? game.current?.input.setJump(false) : game.current?.input.setInteract(false)),
   });
+
+  if (docked) {
+    return (
+      <div className="flex w-full items-center justify-between gap-3">
+        <div
+          ref={base}
+          className="cel relative h-28 w-28 shrink-0 rounded-full bg-white/25 backdrop-blur-sm"
+          style={{ touchAction: 'none' }}
+          onPointerDown={(e) => {
+            pid.current = e.pointerId;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            upd(e);
+          }}
+          onPointerMove={(e) => pid.current === e.pointerId && upd(e)}
+          onPointerUp={reset}
+          onPointerCancel={reset}
+        >
+          <div
+            className="cel absolute rounded-full bg-[#ffd23f]"
+            style={{
+              width: '42%', height: '42%', left: `${29 + knob.x * 29}%`, top: `${29 + knob.y * 29}%`,
+            }}
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            {...hold('int')}
+            className="cel h-18 w-18 rounded-full bg-[#1e88e5] text-xs font-black uppercase text-white active:translate-y-[3px]"
+            style={{ touchAction: 'none' }}
+          >
+            Interact
+          </button>
+          <button
+            {...hold('jump')}
+            className="cel h-22 w-22 rounded-full bg-[#ffd23f] text-sm font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+            style={{ touchAction: 'none' }}
+          >
+            Action
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
