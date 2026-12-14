@@ -32,6 +32,22 @@ export default function RescueGameSection() {
     setLevel(l);
     setRunId((r) => r + 1);
     setScreen('game');
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) {
+        el.requestFullscreen()
+          .then(() => {
+            const ori = screen.orientation as { lock?: (o: string) => Promise<void> } | undefined;
+            ori?.lock?.('landscape').catch(() => {});
+          })
+          .catch(() => {});
+      } else {
+        const ori = screen.orientation as { lock?: (o: string) => Promise<void> } | undefined;
+        ori?.lock?.('landscape').catch(() => {});
+      }
+    } catch {
+      /* ignore */
+    }
   };
 
   const onComplete = useCallback(

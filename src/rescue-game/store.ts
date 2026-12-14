@@ -15,8 +15,12 @@ const KEY = 'aqua-slash-save-v1';
 export const keyOf = (mode: Mode, level: number) => `${mode}-${level}`;
 
 export function loadSave(): Save {
-  const touch = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
-  const base: Save = { xp: 0, char: 0, done: {}, ach: [], sound: true, touch: !!touch };
+  const touch =
+    typeof window !== 'undefined' &&
+    ('ontouchstart' in window ||
+      (navigator?.maxTouchPoints ?? 0) > 0 ||
+      !!window.matchMedia?.('(pointer: coarse)').matches);
+  const base: Save = { xp: 0, char: 0, done: {}, ach: [], sound: true, touch };
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...base, ...JSON.parse(raw) };

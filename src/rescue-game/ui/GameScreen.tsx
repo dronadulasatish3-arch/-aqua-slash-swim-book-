@@ -17,9 +17,48 @@ interface Props {
   onQuit: () => void;
 }
 
-type ControlMode = 'buttons' | 'swipe';
-
 const cq = (min: number, v: number, max: number) => `clamp(${min}px, ${v}cqw, ${max}px)`;
+
+const isTouchScreen = () =>
+  typeof window !== 'undefined' &&
+  ('ontouchstart' in window ||
+    (navigator?.maxTouchPoints ?? 0) > 0 ||
+    !!window.matchMedia?.('(pointer: coarse)').matches);
+
+function dispatchGameKey(type: 'keydown' | 'keyup', key: string, code: string) {
+  window.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true }));
+}
+
+function lockHorizontal() {
+  try {
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      el.requestFullscreen()
+        .then(() => {
+          const ori = screen.orientation as { lock?: (o: string) => Promise<void> } | undefined;
+          ori?.lock?.('landscape').catch(() => {});
+        })
+        .catch(() => {});
+    } else {
+      const ori = screen.orientation as { lock?: (o: string) => Promise<void> } | undefined;
+      ori?.lock?.('landscape').catch(() => {});
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function unlockHorizontal() {
+  try {
+    const ori = screen.orientation as { unlock?: () => void } | undefined;
+    ori?.unlock?.();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouch, onComplete, onQuit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -29,7 +68,7 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
   const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [tipOpen, setTipOpen] = useState(false);
-  const [controlMode, setControlMode] = useState<ControlMode>('buttons');
+  const [showButtons, setShowButtons] = useState<boolean>(() => touch || isTouchScreen());
   const introRef = useRef(true);
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
@@ -70,7 +109,14 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pause]);
 
+  const toggleButtons = () => {
+    const next = !showButtons;
+    setShowButtons(next);
+    onTouch(next);
+  };
+
   const start = () => {
+    lockHorizontal();
     introRef.current = false;
     setIntro(false);
     gameRef.current?.setPaused(false);
@@ -83,6 +129,11 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
     setPaused(false);
     setHud(null);
     setRunKey((k) => k + 1);
+  };
+
+  const quitGame = () => {
+    unlockHorizontal();
+    onQuit();
   };
 
   const toCheckpoint = () => {
@@ -123,14 +174,18 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
               <button
                 onClick={() => setTipOpen((o) => !o)}
                 className="cel rounded-full bg-[#e1f5fe] px-2.5 py-1 text-[10px] font-black uppercase text-[#0b2545]"
+                style={{ touchAction: 'manipulation', userSelect: 'none' }}
               >
                 💡 {tipOpen ? 'Hide' : 'Tip'}
               </button>
               <button
-                onClick={() => setControlMode((m) => (m === 'buttons' ? 'swipe' : 'buttons'))}
-                className="cel rounded-full bg-[#ffd23f] px-2.5 py-1 text-[10px] font-black uppercase text-[#0b2545]"
+                onClick={toggleButtons}
+                className={`cel rounded-full px-2.5 py-1 text-[10px] font-black uppercase text-[#0b2545] ${
+                  showButtons ? 'bg-[#ffd23f]' : 'bg-white'
+                }`}
+                style={{ touchAction: 'manipulation', userSelect: 'none' }}
               >
-                {controlMode === 'buttons' ? '🎮 Buttons' : '👆 Swipe'}
+                🎮 Buttons {showButtons ? 'ON' : 'OFF'}
               </button>
             </div>
             <div className="flex items-center gap-1.5">
@@ -156,9 +211,6 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
         style={{ width: 'min(100vw, calc(100dvh * 16 / 9))', maxHeight: '100%', aspectRatio: '16 / 9', containerType: 'inline-size' }}
       >
         <canvas ref={canvasRef} className="block h-full w-full" style={{ touchAction: 'none' }} />
-
-        {/* Swipe Gesture Layer when in Swipe mode */}
-        {touch && controlMode === 'swipe' && !intro && !paused && <SwipePad game={gameRef} />}
 
         {/* Desktop / Landscape HUD */}
         {hud && !intro && (
@@ -186,12 +238,14 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
               </div>
               <div className="pointer-events-auto flex items-center gap-[0.6cqw]">
                 <button
-                  onClick={() => setControlMode((m) => (m === 'buttons' ? 'swipe' : 'buttons'))}
-                  className="cel rounded-full bg-[#ffd23f] px-[1.1cqw] py-[0.45cqw] font-black uppercase text-[#0b2545] cursor-pointer"
-                  style={{ fontSize: cq(9, 1.1, 13) }}
-                  title="Switch between Buttons and Swipe gestures"
+                  onClick={toggleButtons}
+                  className={`cel rounded-full px-[1.1cqw] py-[0.45cqw] font-black uppercase text-[#0b2545] cursor-pointer transition ${
+                    showButtons ? 'bg-[#ffd23f]' : 'bg-white/90 opacity-85'
+                  }`}
+                  style={{ fontSize: cq(9, 1.1, 13), touchAction: 'manipulation', userSelect: 'none' }}
+                  title="Show or hide on-screen arcade buttons"
                 >
-                  {controlMode === 'buttons' ? '🎮 Buttons' : '👆 Swipe'}
+                  🎮 BUTTONS
                 </button>
                 <RoundBtn title="Sound" onClick={() => onSound(!sound)}>{sound ? '🔊' : '🔇'}</RoundBtn>
                 <RoundBtn title="Restart level" onClick={restart}>↺</RoundBtn>
@@ -223,28 +277,22 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
           </div>
         )}
 
-        {/* Desktop / Landscape Touch Controls */}
-        {touch && !intro && !paused && controlMode === 'buttons' && (
+        {/* Desktop / Landscape Arcade Buttons Overlay */}
+        {showButtons && !intro && !paused && (
           <div className="hidden sm:block">
-            <ButtonControls game={gameRef} />
+            <ArcadeButtons />
           </div>
         )}
       </div>
 
-      {/* Mobile Portrait Bottom Controls (outside canvas) */}
-      {touch && !intro && !paused && (
+      {/* Mobile Portrait Bottom Arcade Buttons */}
+      {showButtons && !intro && !paused && (
         <div className="w-full px-3 pb-2 pt-1 sm:hidden shrink-0">
-          {controlMode === 'buttons' ? (
-            <ButtonControls game={gameRef} docked />
-          ) : (
-            <div className="cel rounded-2xl bg-[#0b2545]/90 px-3 py-2 text-center text-xs font-bold text-cyan-200">
-              👆 <span className="text-white">Swipe ◀ / ▶</span> Move · <span className="text-yellow-300">Swipe ▲</span> Jump · <span className="text-sky-300">Swipe ▼</span> Dive · <span className="text-emerald-300">Tap</span> Interact
-            </div>
-          )}
+          <ArcadeButtons docked />
         </div>
       )}
 
-      {/* Intro / Safety Modal (fixed fullscreen so never clipped) */}
+      {/* Intro / Safety Modal */}
       {intro && (
         <Overlay>
           <div className="text-center">
@@ -254,41 +302,21 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
             <h2 className="font-black uppercase text-[#0b2545] text-2xl sm:text-4xl mt-1">{meta.title}</h2>
             <p className="mx-auto mt-1.5 max-w-md font-bold text-[#0b2545]/80 text-xs sm:text-sm">{meta.blurb}</p>
 
-            {/* Choose Control Style */}
-            <div className="mt-3 flex items-center justify-center gap-2">
-              <button
-                onClick={() => setControlMode('buttons')}
-                className={`cel rounded-full px-3 py-1.5 text-xs font-black uppercase cursor-pointer ${
-                  controlMode === 'buttons' ? 'bg-[#ffd23f] text-[#0b2545]' : 'bg-white text-[#0b2545]/70'
-                }`}
-              >
-                🎮 Buttons (◀ / ▶)
-              </button>
-              <button
-                onClick={() => setControlMode('swipe')}
-                className={`cel rounded-full px-3 py-1.5 text-xs font-black uppercase cursor-pointer ${
-                  controlMode === 'swipe' ? 'bg-[#ffd23f] text-[#0b2545]' : 'bg-white text-[#0b2545]/70'
-                }`}
-              >
-                👆 Touch &amp; Swipe
-              </button>
-            </div>
-
             <div className="mt-3 grid grid-cols-3 gap-2 text-left text-[11px] sm:text-xs">
-              <Key k="◀ / ▶" t="Move Back / Forward" />
-              <Key k="Swipe ▲ / Action" t="Jump / Action" />
-              <Key k="Tap / Interact" t="Pick up / Use" />
+              <Key k="◀ / ▶" t="Move Left / Right" />
+              <Key k="JUMP / DODGE" t="Jump / Dive" />
+              <Key k="GRAB (E)" t="Pick Up / Use" />
             </div>
 
             <div className="mt-4 flex justify-center gap-3">
-              <Btn variant="white" onClick={onQuit}>◀ Levels</Btn>
-              <Btn onClick={start}>▶ Start Fullscreen</Btn>
+              <Btn variant="white" onClick={quitGame}>◀ Levels</Btn>
+              <Btn onClick={start}>▶ Play Horizontal</Btn>
             </div>
           </div>
         </Overlay>
       )}
 
-      {/* Pause Modal (fixed fullscreen so never clipped) */}
+      {/* Pause Modal */}
       {paused && !intro && (
         <Overlay>
           <div className="text-center">
@@ -301,14 +329,11 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
               <Btn variant="blue" onClick={restart}>↺ Restart Level</Btn>
               <div className="grid grid-cols-2 gap-2">
                 <Btn variant="white" onClick={() => onSound(!sound)}>{sound ? '🔊 Sound On' : '🔇 Sound Off'}</Btn>
-                <Btn
-                  variant="white"
-                  onClick={() => setControlMode((m) => (m === 'buttons' ? 'swipe' : 'buttons'))}
-                >
-                  {controlMode === 'buttons' ? '🎮 Buttons' : '👆 Swipe'}
+                <Btn variant="white" onClick={toggleButtons}>
+                  {showButtons ? '🎮 Buttons ON' : '🎮 Buttons OFF'}
                 </Btn>
               </div>
-              <Btn variant="red" onClick={onQuit}>✕ Exit Game to Levels</Btn>
+              <Btn variant="red" onClick={quitGame}>✕ Exit Game to Levels</Btn>
             </div>
           </div>
         </Overlay>
@@ -347,199 +372,185 @@ function Overlay({ children }: { children: ReactNode }) {
   );
 }
 
-/* ---------------- Two-Button Back/Forward + Action Controls ---------------- */
-function ButtonControls({ game, docked }: { game: React.RefObject<Game | null>; docked?: boolean }) {
-  const holdAxis = (dx: number, dy: number) => ({
-    onPointerDown: (e: RPointerEvent) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      game.current?.input.setAxes(dx, dy);
-    },
-    onPointerUp: () => game.current?.input.setAxes(0, 0),
-    onPointerCancel: () => game.current?.input.setAxes(0, 0),
-  });
+/* ---------------- Arcade Controls (Pointer + Keyboard Event Mapped) ---------------- */
+function ArcadeButtons({ docked }: { docked?: boolean }) {
+  const bindKey = (key: string, code: string) => {
+    const down = (e: RPointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* ignore */
+      }
+      dispatchGameKey('keydown', key, code);
+    };
+    const up = (e: RPointerEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      dispatchGameKey('keyup', key, code);
+    };
+    return {
+      onPointerDown: down,
+      onPointerUp: up,
+      onPointerCancel: up,
+      onPointerLeave: up,
+    };
+  };
 
-  const holdBtn = (which: 'jump' | 'int') => ({
-    onPointerDown: (e: RPointerEvent) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      if (which === 'jump') game.current?.input.setJump(true);
-      else game.current?.input.setInteract(true);
-    },
-    onPointerUp: () => (which === 'jump' ? game.current?.input.setJump(false) : game.current?.input.setInteract(false)),
-    onPointerCancel: () => (which === 'jump' ? game.current?.input.setJump(false) : game.current?.input.setInteract(false)),
-  });
+  const baseStyle: React.CSSProperties = {
+    touchAction: 'manipulation',
+    userSelect: 'none',
+    WebkitUserSelect: 'none',
+  };
 
   if (docked) {
     return (
-      <div className="flex w-full items-end justify-between gap-2">
-        {/* Left: Back (◀) + Forward (▶) + Up/Down */}
-        <div className="flex flex-col items-center gap-1.5">
-          <div className="flex gap-1.5">
-            <button
-              {...holdAxis(0, -1)}
-              className="cel h-10 w-14 rounded-xl bg-white/90 text-sm font-black text-[#0b2545] active:translate-y-[2px]"
-              style={{ touchAction: 'none' }}
-              aria-label="Up"
-            >
-              ▲
-            </button>
-            <button
-              {...holdAxis(0, 1)}
-              className="cel h-10 w-14 rounded-xl bg-white/90 text-sm font-black text-[#0b2545] active:translate-y-[2px]"
-              style={{ touchAction: 'none' }}
-              aria-label="Down"
-            >
-              ▼
-            </button>
-          </div>
-          <div className="flex gap-2">
-            <button
-              {...holdAxis(-1, 0)}
-              className="cel h-16 w-16 rounded-2xl bg-white text-xl font-black text-[#0b2545] active:translate-y-[3px]"
-              style={{ touchAction: 'none' }}
-              aria-label="Move Back"
-            >
-              ◀
-            </button>
-            <button
-              {...holdAxis(1, 0)}
-              className="cel h-16 w-16 rounded-2xl bg-white text-xl font-black text-[#0b2545] active:translate-y-[3px]"
-              style={{ touchAction: 'none' }}
-              aria-label="Move Forward"
-            >
-              ▶
-            </button>
-          </div>
-        </div>
-
-        {/* Right: Interact & Action */}
-        <div className="flex items-end gap-2.5">
+      <div className="flex w-full items-center justify-between gap-2">
+        {/* Left: Move Left & Move Right */}
+        <div className="flex items-center gap-2">
           <button
-            {...holdBtn('int')}
-            className="cel h-16 w-16 rounded-full bg-[#1e88e5] text-[11px] font-black uppercase text-white active:translate-y-[3px]"
-            style={{ touchAction: 'none' }}
+            {...bindKey('ArrowLeft', 'ArrowLeft')}
+            style={baseStyle}
+            className="cel flex h-15 w-15 items-center justify-center rounded-2xl bg-white text-xl font-black text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Move Left"
           >
-            Interact
+            ◀
           </button>
           <button
-            {...holdBtn('jump')}
-            className="cel h-20 w-20 rounded-full bg-[#ffd23f] text-xs font-black uppercase text-[#0b2545] active:translate-y-[3px]"
-            style={{ touchAction: 'none' }}
+            {...bindKey('ArrowRight', 'ArrowRight')}
+            style={baseStyle}
+            className="cel flex h-15 w-15 items-center justify-center rounded-2xl bg-white text-xl font-black text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Move Right"
           >
-            Action
+            ▶
+          </button>
+        </div>
+
+        {/* Right: Dodge + Grab + Jump */}
+        <div className="flex items-center gap-2">
+          <button
+            {...bindKey('ArrowDown', 'ArrowDown')}
+            style={baseStyle}
+            className="cel flex h-14 w-14 flex-col items-center justify-center rounded-full bg-orange-400 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Swipe / Dodge"
+          >
+            <span className="text-sm leading-none">▼</span>
+            <span>Dodge</span>
+          </button>
+          <button
+            {...bindKey('e', 'KeyE')}
+            style={baseStyle}
+            className="cel flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[#1e88e5] text-[9px] font-black uppercase text-white active:translate-y-[3px]"
+            aria-label="Pick Up / Grab"
+          >
+            <span className="text-sm leading-none">✋</span>
+            <span>Grab</span>
+          </button>
+          <button
+            {...bindKey(' ', 'Space')}
+            style={baseStyle}
+            className="cel flex h-16 w-16 flex-col items-center justify-center rounded-full bg-[#ffd23f] text-[10px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Jump"
+          >
+            <span className="text-base leading-none">▲</span>
+            <span>Jump</span>
           </button>
         </div>
       </div>
     );
   }
 
+  // Landscape / Desktop responsive clamp() overlay
   return (
     <>
-      <div className="absolute flex items-center gap-[1.2cqw]" style={{ left: '2.5cqw', bottom: '2.5cqw' }}>
+      {/* Bottom-Left: Move Left & Move Right */}
+      <div
+        className="pointer-events-auto absolute flex items-center"
+        style={{
+          left: 'clamp(8px, 2.2cqw, 24px)',
+          bottom: 'clamp(8px, 2cqw, 22px)',
+          gap: 'clamp(6px, 1.2cqw, 14px)',
+        }}
+      >
         <button
-          {...holdAxis(-1, 0)}
-          className="cel rounded-2xl bg-white/90 font-black text-[#0b2545] active:translate-y-[2px] cursor-pointer"
-          style={{ width: cq(52, 7.5, 82), height: cq(52, 7.5, 82), fontSize: cq(18, 2.5, 28), touchAction: 'none' }}
-          aria-label="Move Back"
+          {...bindKey('ArrowLeft', 'ArrowLeft')}
+          style={{
+            ...baseStyle,
+            width: 'clamp(46px, 6.8cqw, 76px)',
+            height: 'clamp(46px, 6.8cqw, 76px)',
+            fontSize: 'clamp(16px, 2.2cqw, 26px)',
+          }}
+          className="cel flex items-center justify-center rounded-2xl bg-white/95 font-black text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+          aria-label="Move Left"
         >
           ◀
         </button>
         <button
-          {...holdAxis(1, 0)}
-          className="cel rounded-2xl bg-white/90 font-black text-[#0b2545] active:translate-y-[2px] cursor-pointer"
-          style={{ width: cq(52, 7.5, 82), height: cq(52, 7.5, 82), fontSize: cq(18, 2.5, 28), touchAction: 'none' }}
-          aria-label="Move Forward"
+          {...bindKey('ArrowRight', 'ArrowRight')}
+          style={{
+            ...baseStyle,
+            width: 'clamp(46px, 6.8cqw, 76px)',
+            height: 'clamp(46px, 6.8cqw, 76px)',
+            fontSize: 'clamp(16px, 2.2cqw, 26px)',
+          }}
+          className="cel flex items-center justify-center rounded-2xl bg-white/95 font-black text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+          aria-label="Move Right"
         >
           ▶
         </button>
       </div>
-      <div className="absolute flex items-end gap-[1.8cqw]" style={{ right: '2.5cqw', bottom: '2.5cqw' }}>
+
+      {/* Bottom-Right: Dodge, Pick Up/Grab, Jump */}
+      <div
+        className="pointer-events-auto absolute flex items-end"
+        style={{
+          right: 'clamp(8px, 2.2cqw, 24px)',
+          bottom: 'clamp(8px, 2cqw, 22px)',
+          gap: 'clamp(6px, 1.2cqw, 14px)',
+        }}
+      >
         <button
-          {...holdBtn('int')}
-          className="cel rounded-full bg-[#1e88e5] font-black uppercase text-white active:translate-y-[3px] cursor-pointer"
-          style={{ width: cq(58, 9.5, 96), height: cq(58, 9.5, 96), fontSize: cq(10, 1.6, 17), touchAction: 'none' }}
+          {...bindKey('ArrowDown', 'ArrowDown')}
+          style={{
+            ...baseStyle,
+            width: 'clamp(46px, 6.6cqw, 74px)',
+            height: 'clamp(46px, 6.6cqw, 74px)',
+            fontSize: 'clamp(9px, 1.1cqw, 12px)',
+          }}
+          className="cel flex flex-col items-center justify-center rounded-full bg-orange-400/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+          aria-label="Swipe / Dodge"
         >
-          Interact
+          <span style={{ fontSize: 'clamp(13px, 1.6cqw, 18px)' }} className="leading-none">▼</span>
+          <span>DODGE</span>
         </button>
         <button
-          {...holdBtn('jump')}
-          className="cel rounded-full bg-[#ffd23f] font-black uppercase active:translate-y-[3px] cursor-pointer"
-          style={{ width: cq(68, 11.5, 118), height: cq(68, 11.5, 118), fontSize: cq(11, 1.9, 19), touchAction: 'none' }}
+          {...bindKey('e', 'KeyE')}
+          style={{
+            ...baseStyle,
+            width: 'clamp(48px, 7cqw, 78px)',
+            height: 'clamp(48px, 7cqw, 78px)',
+            fontSize: 'clamp(9px, 1.1cqw, 12px)',
+          }}
+          className="cel flex flex-col items-center justify-center rounded-full bg-[#1e88e5]/95 font-black uppercase text-white active:translate-y-[3px] cursor-pointer"
+          aria-label="Pick Up / Grab"
         >
-          Action
+          <span style={{ fontSize: 'clamp(13px, 1.6cqw, 18px)' }} className="leading-none">✋</span>
+          <span>GRAB</span>
+        </button>
+        <button
+          {...bindKey(' ', 'Space')}
+          style={{
+            ...baseStyle,
+            width: 'clamp(54px, 8cqw, 88px)',
+            height: 'clamp(54px, 8cqw, 88px)',
+            fontSize: 'clamp(10px, 1.25cqw, 14px)',
+          }}
+          className="cel flex flex-col items-center justify-center rounded-full bg-[#ffd23f]/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+          aria-label="Jump"
+        >
+          <span style={{ fontSize: 'clamp(15px, 1.9cqw, 22px)' }} className="leading-none">▲</span>
+          <span>JUMP</span>
         </button>
       </div>
     </>
-  );
-}
-
-/* ---------------- Touch & Swipe Gesture Pad ---------------- */
-function SwipePad({ game }: { game: React.RefObject<Game | null> }) {
-  const startRef = useRef<{ x: number; y: number; time: number } | null>(null);
-  const timerRef = useRef<number | null>(null);
-
-  const clearTimer = () => {
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-
-  const onDown = (e: RPointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    startRef.current = { x: e.clientX, y: e.clientY, time: performance.now() };
-  };
-
-  const onMove = (e: RPointerEvent<HTMLDivElement>) => {
-    if (!startRef.current) return;
-    const dx = e.clientX - startRef.current.x;
-    const dy = e.clientY - startRef.current.y;
-    if (Math.abs(dx) > 18 && Math.abs(dx) >= Math.abs(dy)) {
-      game.current?.input.setAxes(dx > 0 ? 1 : -1, 0);
-    }
-  };
-
-  const onUp = (e: RPointerEvent<HTMLDivElement>) => {
-    const st = startRef.current;
-    startRef.current = null;
-    if (!st) return;
-
-    const dx = e.clientX - st.x;
-    const dy = e.clientY - st.y;
-    const dist = Math.hypot(dx, dy);
-
-    game.current?.input.setAxes(0, 0);
-    clearTimer();
-
-    if (dist < 18) {
-      // Tap = Interact
-      game.current?.input.setInteract(true);
-      timerRef.current = window.setTimeout(() => game.current?.input.setInteract(false), 260);
-    } else if (dy < -28 && Math.abs(dy) > Math.abs(dx)) {
-      // Swipe Up = Jump / Action
-      game.current?.input.setJump(true);
-      timerRef.current = window.setTimeout(() => game.current?.input.setJump(false), 280);
-    } else if (dy > 28 && Math.abs(dy) > Math.abs(dx)) {
-      // Swipe Down = Dive / Move Down
-      game.current?.input.setAxes(0, 1);
-      timerRef.current = window.setTimeout(() => game.current?.input.setAxes(0, 0), 340);
-    }
-  };
-
-  return (
-    <div
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={() => {
-        startRef.current = null;
-        game.current?.input.setAxes(0, 0);
-      }}
-      className="absolute inset-0 z-10"
-      style={{ touchAction: 'none' }}
-    >
-      <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 hidden sm:block rounded-full bg-[#0b2545]/75 px-3 py-1 text-[11px] font-black text-cyan-200 border border-white/20">
-        👆 Swipe ◀▶ Move · Swipe ▲ Jump · Swipe ▼ Dive · Tap Interact
-      </div>
-    </div>
   );
 }
