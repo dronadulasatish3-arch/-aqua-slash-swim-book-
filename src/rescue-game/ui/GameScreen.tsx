@@ -304,8 +304,8 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-left text-[11px] sm:text-xs">
               <Key k="◀ / ▶" t="Move Left / Right" />
-              <Key k="JUMP / DODGE" t="Jump / Dive" />
-              <Key k="GRAB (E)" t="Pick Up / Use" />
+              <Key k="UP / DIVE" t="Surface / Dive" />
+              <Key k="USE / ACTION" t="Interact / Swim" />
             </div>
 
             <div className="mt-4 flex justify-center gap-3">
@@ -425,34 +425,43 @@ function ArcadeButtons({ docked }: { docked?: boolean }) {
           </button>
         </div>
 
-        {/* Right: Dodge + Grab + Jump */}
-        <div className="flex items-center gap-2">
+        {/* Right: Up + Dive + Use + Action */}
+        <div className="flex items-center gap-1.5">
+          <button
+            {...bindKey('ArrowUp', 'ArrowUp')}
+            style={baseStyle}
+            className="cel flex h-13 w-12 flex-col items-center justify-center rounded-2xl bg-cyan-300 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Swim Up / Surface"
+          >
+            <span className="text-sm leading-none">▲</span>
+            <span>UP</span>
+          </button>
           <button
             {...bindKey('ArrowDown', 'ArrowDown')}
             style={baseStyle}
-            className="cel flex h-14 w-14 flex-col items-center justify-center rounded-full bg-orange-400 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
-            aria-label="Swipe / Dodge"
+            className="cel flex h-13 w-12 flex-col items-center justify-center rounded-2xl bg-orange-400 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Dive / Down"
           >
             <span className="text-sm leading-none">▼</span>
-            <span>Dodge</span>
+            <span>DIVE</span>
           </button>
           <button
             {...bindKey('e', 'KeyE')}
             style={baseStyle}
             className="cel flex h-14 w-14 flex-col items-center justify-center rounded-full bg-[#1e88e5] text-[9px] font-black uppercase text-white active:translate-y-[3px]"
-            aria-label="Pick Up / Grab"
+            aria-label="Use / Interact"
           >
-            <span className="text-sm leading-none">✋</span>
-            <span>Grab</span>
+            <span className="text-sm leading-none">⚡</span>
+            <span>USE</span>
           </button>
           <button
             {...bindKey(' ', 'Space')}
             style={baseStyle}
-            className="cel flex h-16 w-16 flex-col items-center justify-center rounded-full bg-[#ffd23f] text-[10px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
-            aria-label="Jump"
+            className="cel flex h-16 w-16 flex-col items-center justify-center rounded-full bg-[#ffd23f] text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+            aria-label="Action / Swim / Jump"
           >
-            <span className="text-base leading-none">▲</span>
-            <span>Jump</span>
+            <span className="text-base leading-none">★</span>
+            <span>ACTION</span>
           </button>
         </div>
       </div>
@@ -499,56 +508,70 @@ function ArcadeButtons({ docked }: { docked?: boolean }) {
         </button>
       </div>
 
-      {/* Bottom-Right: Dodge, Pick Up/Grab, Jump */}
+      {/* Bottom-Right: UP, DIVE, USE, ACTION */}
       <div
         className="pointer-events-auto absolute flex items-end"
         style={{
           right: 'clamp(8px, 2.2cqw, 24px)',
           bottom: 'clamp(8px, 2cqw, 22px)',
-          gap: 'clamp(6px, 1.2cqw, 14px)',
+          gap: 'clamp(5px, 1cqw, 12px)',
         }}
       >
+        <button
+          {...bindKey('ArrowUp', 'ArrowUp')}
+          style={{
+            ...baseStyle,
+            width: 'clamp(42px, 6cqw, 66px)',
+            height: 'clamp(42px, 6cqw, 66px)',
+            fontSize: 'clamp(8px, 1cqw, 11px)',
+          }}
+          className="cel flex flex-col items-center justify-center rounded-2xl bg-cyan-300/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+          aria-label="Swim Up / Surface"
+        >
+          <span style={{ fontSize: 'clamp(12px, 1.5cqw, 17px)' }} className="leading-none">▲</span>
+          <span>UP</span>
+        </button>
         <button
           {...bindKey('ArrowDown', 'ArrowDown')}
           style={{
             ...baseStyle,
-            width: 'clamp(46px, 6.6cqw, 74px)',
-            height: 'clamp(46px, 6.6cqw, 74px)',
-            fontSize: 'clamp(9px, 1.1cqw, 12px)',
+            width: 'clamp(42px, 6cqw, 66px)',
+            height: 'clamp(42px, 6cqw, 66px)',
+            fontSize: 'clamp(8px, 1cqw, 11px)',
           }}
-          className="cel flex flex-col items-center justify-center rounded-full bg-orange-400/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
-          aria-label="Swipe / Dodge"
+          className="cel flex flex-col items-center justify-center rounded-2xl bg-orange-400/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+          aria-label="Dive / Down"
         >
-          <span style={{ fontSize: 'clamp(13px, 1.6cqw, 18px)' }} className="leading-none">▼</span>
-          <span>DODGE</span>
+          <span style={{ fontSize: 'clamp(12px, 1.5cqw, 17px)' }} className="leading-none">▼</span>
+          <span>DIVE</span>
         </button>
         <button
           {...bindKey('e', 'KeyE')}
           style={{
             ...baseStyle,
-            width: 'clamp(48px, 7cqw, 78px)',
-            height: 'clamp(48px, 7cqw, 78px)',
+            width: 'clamp(46px, 6.8cqw, 76px)',
+            height: 'clamp(46px, 6.8cqw, 76px)',
             fontSize: 'clamp(9px, 1.1cqw, 12px)',
           }}
           className="cel flex flex-col items-center justify-center rounded-full bg-[#1e88e5]/95 font-black uppercase text-white active:translate-y-[3px] cursor-pointer"
-          aria-label="Pick Up / Grab"
+          aria-label="Use / Interact"
         >
-          <span style={{ fontSize: 'clamp(13px, 1.6cqw, 18px)' }} className="leading-none">✋</span>
-          <span>GRAB</span>
+          <span style={{ fontSize: 'clamp(13px, 1.6cqw, 18px)' }} className="leading-none">⚡</span>
+          <span>USE</span>
         </button>
         <button
           {...bindKey(' ', 'Space')}
           style={{
             ...baseStyle,
-            width: 'clamp(54px, 8cqw, 88px)',
-            height: 'clamp(54px, 8cqw, 88px)',
-            fontSize: 'clamp(10px, 1.25cqw, 14px)',
+            width: 'clamp(52px, 7.8cqw, 86px)',
+            height: 'clamp(52px, 7.8cqw, 86px)',
+            fontSize: 'clamp(9px, 1.15cqw, 13px)',
           }}
           className="cel flex flex-col items-center justify-center rounded-full bg-[#ffd23f]/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
-          aria-label="Jump"
+          aria-label="Action / Swim / Jump"
         >
-          <span style={{ fontSize: 'clamp(15px, 1.9cqw, 22px)' }} className="leading-none">▲</span>
-          <span>JUMP</span>
+          <span style={{ fontSize: 'clamp(14px, 1.8cqw, 20px)' }} className="leading-none">★</span>
+          <span>ACTION</span>
         </button>
       </div>
     </>

@@ -205,46 +205,61 @@ export function Complete({
   const finished = result.level === 5;
   return (
     <div className="screen-bg relative h-full w-full overflow-hidden">
-      <div className="thin-scroll relative z-10 flex h-full items-start justify-center overflow-y-auto px-4 pb-32 pt-6 sm:items-center">
-        <div className="pop cel w-full max-w-xl rounded-[2rem] bg-white p-6 text-center">
-          <div className="text-5xl">{meta.icon}</div>
-          <h1 className="logo-text mt-1 text-4xl font-black uppercase sm:text-5xl">Mission Complete!</h1>
-          <p className="mt-1 font-black uppercase text-[#1e88e5]">{MODE_INFO[result.mode].name} · Level {result.level} — {meta.title}</p>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <div className="cel rounded-2xl bg-[#ffd23f] p-2"><div className="text-2xl font-black">+{gained}</div><div className="text-xs font-black uppercase">XP earned</div></div>
-            <div className="cel rounded-2xl bg-[#e1f5fe] p-2"><div className="text-2xl font-black">{save.xp}</div><div className="text-xs font-black uppercase">Total XP</div></div>
-            <div className="cel rounded-2xl bg-[#e8fbe9] p-2"><div className="text-lg font-black leading-8">{rankOf(save.xp)}</div><div className="text-xs font-black uppercase">Rank</div></div>
+      <div className="relative z-10 flex h-full items-center justify-center p-2 sm:p-4">
+        <div className="pop cel w-full max-w-2xl rounded-2xl sm:rounded-3xl bg-white p-3 sm:p-5 text-center">
+          <div className="flex items-center justify-center gap-2">
+            <span className="text-2xl sm:text-4xl">{meta.icon}</span>
+            <h1 className="logo-text text-2xl font-black uppercase sm:text-4xl">Mission Complete!</h1>
           </div>
-          {gained < result.xp && <p className="mt-2 text-xs font-bold opacity-70">Replays earn half XP.</p>}
+          <p className="mt-0.5 text-xs sm:text-sm font-black uppercase text-[#1e88e5]">
+            {MODE_INFO[result.mode].name} · Level {result.level} — {meta.title}
+          </p>
+          <div className="mt-2.5 grid grid-cols-3 gap-2">
+            <div className="cel rounded-xl bg-[#ffd23f] px-2 py-1.5">
+              <div className="text-lg sm:text-2xl font-black leading-tight">+{gained}</div>
+              <div className="text-[10px] font-black uppercase">XP earned</div>
+            </div>
+            <div className="cel rounded-xl bg-[#e1f5fe] px-2 py-1.5">
+              <div className="text-lg sm:text-2xl font-black leading-tight">{save.xp}</div>
+              <div className="text-[10px] font-black uppercase">Total XP</div>
+            </div>
+            <div className="cel rounded-xl bg-[#e8fbe9] px-2 py-1.5">
+              <div className="text-sm sm:text-lg font-black leading-tight pt-0.5">{rankOf(save.xp)}</div>
+              <div className="text-[10px] font-black uppercase">Rank</div>
+            </div>
+          </div>
+          {gained < result.xp && <p className="mt-1 text-[11px] font-bold opacity-70">Replays earn half XP.</p>}
           {newAch.length > 0 && (
-            <div className="mt-4 rounded-2xl border-[3px] border-dashed border-[#0b2545] bg-[#fff8dc] p-3">
-              <div className="text-sm font-black uppercase">🏆 Achievement unlocked!</div>
-              <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <div className="mt-2 rounded-xl border-2 border-dashed border-[#0b2545] bg-[#fff8dc] px-2.5 py-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                <span className="text-[11px] font-black uppercase">🏆 Unlocked:</span>
                 {newAch.map((id) => {
                   const a = ACHIEVEMENTS.find((x) => x.id === id)!;
                   return (
-                    <span key={id} className="cel rounded-full bg-[#ffd23f] px-3 py-1 text-sm font-black">{a.icon} {a.title}</span>
+                    <span key={id} className="cel rounded-full bg-[#ffd23f] px-2.5 py-0.5 text-xs font-black">{a.icon} {a.title}</span>
                   );
                 })}
               </div>
             </div>
           )}
           {finished && (
-            <p className="mt-3 text-sm font-bold">
+            <p className="mt-2 text-xs font-bold">
               {result.mode === 'rescue'
                 ? 'Rescue Mission complete! Remember: Shout, Reach, Throw — never go in. Get help!'
                 : 'Self-Rescue complete! Stay calm, float, breathe, reach a wall, and tell an adult.'}
             </p>
           )}
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
             {next && (
-              <Btn onClick={() => onNext(next.mode, next.level)} className="sm:col-span-2">
+              <Btn onClick={() => onNext(next.mode, next.level)} className="col-span-2 !py-2 text-sm">
                 ▶ Next: {MODE_INFO[next.mode].name} {next.level}
               </Btn>
             )}
-            <Btn variant="blue" onClick={onReplay}>↺ Replay level</Btn>
-            <Btn variant="white" onClick={onLevels}>☰ Level select</Btn>
-            <Btn variant="white" onClick={onMenu} className="sm:col-span-2">⌂ Main menu</Btn>
+            <Btn variant="blue" onClick={onReplay} className="!py-2 text-xs sm:text-sm">↺ Replay</Btn>
+            <Btn variant="white" onClick={onLevels} className="!py-2 text-xs sm:text-sm">☰ Levels</Btn>
+            {!next && (
+              <Btn variant="white" onClick={onMenu} className="col-span-2 !py-2 text-xs sm:text-sm">⌂ Main Menu</Btn>
+            )}
           </div>
         </div>
       </div>

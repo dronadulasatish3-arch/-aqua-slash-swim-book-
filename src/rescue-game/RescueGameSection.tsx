@@ -61,7 +61,7 @@ export default function RescueGameSection() {
     [save],
   );
 
-  const isPlayingFull = screen === 'game';
+  const isPlayingFull = screen === 'game' || screen === 'complete';
 
   return (
     <div
