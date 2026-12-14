@@ -361,8 +361,8 @@ function parseDropRequest(q: string): { stage?: 'Glass' | 'Pool' | 'Pond'; dropI
     ? 'Pool'
     : undefined;
 
-  const dropMatch = normalized.match(/\b(?:drop|skill|drops)\s+(\d{1,2})\b/) ||
-    (stage ? normalized.match(new RegExp(`\\b${stage.toLowerCase()}\\s+(\\d{1,2})\\b`)) : null);
+  const dropMatch = normalized.match(/\b(?:drop|skill|drops)\s*(\d{1,2})\b/) ||
+    (stage ? normalized.match(new RegExp(`\\b${stage.toLowerCase()}\\s*(\\d{1,2})\\b`)) : null);
   const dropId = dropMatch ? Number(dropMatch[1]) : undefined;
   return { stage, dropId };
 }
@@ -374,62 +374,87 @@ function buildLocalFallbackReply(query: string, student: Student): Omit<ChatMess
     stage: 'Glass' | 'Pool' | 'Pond';
     section: Section;
     id: number;
+    globalId: number;
     name: string;
     short: string;
+    why?: string;
+    who?: string;
+    practice?: { task: string; reps: string; rest: string; rounds: number };
     steps: string[];
     cues: string[];
     mistakes: { mistake: string; fix: string }[];
+    safety: string[];
   };
+
+  const formatDropReply = (sk: AnySkill): Omit<ChatMessage, 'id' | 'sender'> => ({
+    text: `💧 ${sk.stage} Stage · Drop ${sk.globalId} of 54 (${sk.stage} #${sk.id}): ${sk.name} — ${sk.short}`,
+    bullets: [
+      ...(sk.why ? [`🎯 What it's for: ${sk.why}`] : []),
+      ...(sk.who ? [`🙋 Who it's for: ${sk.who}`] : []),
+      ...sk.steps.map((st, idx) => `Step ${idx + 1}: ${st}`),
+      ...(sk.practice
+        ? [`🏋️ Practice Drill: ${sk.practice.task} (${sk.practice.reps}, ${sk.practice.rounds} rounds, rest ${sk.practice.rest})`]
+        : []),
+      ...(sk.mistakes[0] ? [`⚠️ Mistake & Fix: ${sk.mistakes[0].mistake} → ${sk.mistakes[0].fix}`] : []),
+      ...(sk.safety[0] ? [`🛟 Safety: ${sk.safety[0]}`] : []),
+    ],
+    cues: sk.cues,
+    action: { label: `Open Drop ${sk.globalId} in ${sk.stage} Stage →`, section: sk.section },
+  });
 
   const allSkills: AnySkill[] = [
     ...GLASS_SKILLS.map((s) => ({
       stage: 'Glass' as const,
       section: 'glass' as Section,
       id: s.id,
+      globalId: s.id,
       name: s.name,
       short: s.short,
       steps: s.steps || [],
       cues: s.cue ? [s.cue] : [],
-      mistakes: s.safety ? [{ mistake: 'Safety Note', fix: s.safety }] : [],
+      mistakes: [],
+      safety: s.safety ? [s.safety] : [],
     })),
     ...SKILLS.map((s) => ({
       stage: 'Pool' as const,
       section: 'pool' as Section,
       id: s.id,
+      globalId: s.id + 18,
       name: s.name,
       short: s.short,
+      why: s.why,
+      who: s.who,
+      practice: s.practice,
       steps: s.steps || [],
       cues: s.cues || [],
       mistakes: s.mistakes || [],
+      safety: s.safety || [],
     })),
     ...POND_SKILLS.map((s) => ({
       stage: 'Pond' as const,
       section: 'pond' as Section,
       id: s.id,
+      globalId: s.id + 36,
       name: s.name,
       short: s.short,
+      why: s.why,
+      who: s.who,
+      practice: s.practice,
       steps: s.steps || [],
       cues: s.cues || [],
       mistakes: s.mistakes || [],
+      safety: s.safety || [],
     })),
   ];
 
-  // Direct lookup for "glass drop 1", "glass drop one", "pool drop 5", "pond drop 3", "drop 7"
+  // Direct lookup for "drop 38", "pond drop 2", "pool drop 5", "glass drop 1", "glass drop one"
   const { stage: reqStage, dropId: reqDropId } = parseDropRequest(q);
-  if (reqDropId && reqDropId >= 1 && reqDropId <= 18) {
-    const exact = allSkills.find(
-      (sk) => sk.id === reqDropId && (!reqStage || sk.stage === reqStage)
-    );
+  if (reqDropId && reqDropId >= 1 && reqDropId <= 54) {
+    const exact = reqStage
+      ? allSkills.find((sk) => sk.stage === reqStage && (sk.id === reqDropId || sk.globalId === reqDropId))
+      : allSkills.find((sk) => sk.globalId === reqDropId);
     if (exact) {
-      return {
-        text: `💧 ${exact.stage} Stage · Drop ${exact.id}: ${exact.name} — ${exact.short}`,
-        bullets: [
-          ...exact.steps.slice(0, 5).map((st, idx) => `Step ${idx + 1}: ${st}`),
-          ...(exact.mistakes[0] ? [`🛟 ${exact.mistakes[0].mistake}: ${exact.mistakes[0].fix}`] : []),
-        ],
-        cues: exact.cues,
-        action: { label: `Open in ${exact.stage} Stage →`, section: exact.section },
-      };
+      return formatDropReply(exact);
     }
   }
 
@@ -437,8 +462,8 @@ function buildLocalFallbackReply(query: string, student: Student): Omit<ChatMess
   if (reqStage && /\b(drop|drops|skill|skills)\b/.test(q) && !reqDropId) {
     const stageSkills = allSkills.filter((sk) => sk.stage === reqStage);
     return {
-      text: `💧 ${reqStage} Stage (${stageSkills.length} Drops) — Tap any Drop below in ${reqStage} Stage to watch its animation & steps:`,
-      bullets: stageSkills.slice(0, 6).map((sk) => `• Drop ${sk.id}: ${sk.name} — ${sk.short}`),
+      text: `💧 ${reqStage} Stage (${stageSkills.length} Drops) — Tap any Drop in ${reqStage} Stage to watch its animation & steps:`,
+      bullets: stageSkills.slice(0, 6).map((sk) => `• Drop ${sk.globalId}: ${sk.name} — ${sk.short}`),
       cues: [`${stageSkills.length} Drops Total`, '1 Skill = 1 Drop', `${reqStage} Stage`],
       action: { label: `Open ${reqStage} Stage →`, section: reqStage.toLowerCase() as Section },
     };
@@ -495,16 +520,7 @@ function buildLocalFallbackReply(query: string, student: Student): Omit<ChatMess
   }
 
   if (bestSkill) {
-    const sk = bestSkill.skill;
-    return {
-      text: `${sk.stage} Stage · Drop ${sk.id}: ${sk.name} — ${sk.short}`,
-      bullets: [
-        ...sk.steps.slice(0, 4).map((st, idx) => `Step ${idx + 1}: ${st}`),
-        ...(sk.mistakes[0] ? [`⚠️ Fix: ${sk.mistakes[0].mistake} → ${sk.mistakes[0].fix}`] : []),
-      ],
-      cues: sk.cues,
-      action: { label: `Practice in ${sk.stage} Stage →`, section: sk.section },
-    };
+    return formatDropReply(bestSkill.skill);
   }
 
   return {

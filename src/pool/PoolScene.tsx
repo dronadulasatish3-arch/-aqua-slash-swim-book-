@@ -800,7 +800,7 @@ export function PoolScene(props: Props) {
                       type="button"
                       disabled={busy}
                       onClick={onAddDrop}
-                      className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 disabled:opacity-45 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
+                      className="min-h-9 touch-manipulation rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 disabled:opacity-45 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
                     >
                       💧 Add Drop
                     </button>
@@ -809,7 +809,7 @@ export function PoolScene(props: Props) {
                     type="button"
                     disabled={!onPrev}
                     onClick={onPrev}
-                    className="rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
+                    className="min-h-9 touch-manipulation rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
                   >
                     ⏮ Last
                   </button>
@@ -817,7 +817,7 @@ export function PoolScene(props: Props) {
                     type="button"
                     disabled={!onNext}
                     onClick={onNext}
-                    className="rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
+                    className="min-h-9 touch-manipulation rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
                   >
                     {nextLabel || 'Next ⏭'}
                   </button>

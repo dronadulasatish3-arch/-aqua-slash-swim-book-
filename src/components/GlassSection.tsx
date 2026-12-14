@@ -91,13 +91,20 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.activeDrop]);
 
-  const open = (id: number) => {
+  const watchSkill = (id: number) => {
+    if (busy) return;
     const st = glassSkillState(state, id);
-    if (st === 'LOCKED' || busy) return;
     if (st === 'AVAILABLE') dispatch({ type: 'OPEN', id });
+    setLevel(getGlassSkill(id).level);
     setOpenId(id);
     if (soundOn) sfx.click();
     requestAnimationFrame(() => glassRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+
+  const open = (id: number) => {
+    const st = glassSkillState(state, id);
+    if (st === 'LOCKED' || busy) return;
+    watchSkill(id);
   };
 
   const complete = (id: number) => {
@@ -139,12 +146,12 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
           key={heroId}
           skillId={heroId}
           soundOn={soundOn}
-          onPrev={heroId > 1 ? () => open(heroId - 1) : undefined}
-          onNext={heroId < 18 ? () => open(heroId + 1) : onGoPool}
+          onPrev={heroId > 1 ? () => watchSkill(heroId - 1) : undefined}
+          onNext={heroId < 18 ? () => watchSkill(heroId + 1) : onGoPool}
           nextLabel={heroId === 18 ? '🏊 Pool Stage →' : undefined}
           isCompleted={glassSkillState(state, heroId) === 'COMPLETED'}
           busy={busy}
-          onAddDrop={() => complete(heroId)}
+          onAddDrop={glassSkillState(state, heroId) !== 'LOCKED' ? () => complete(heroId) : undefined}
         />
       </div>
 

@@ -13,6 +13,7 @@ import {
   SURFACE,
   clamp,
   flutter,
+  freeArm,
   keys,
   lerp,
   smooth,
@@ -74,8 +75,9 @@ export const POND_ANIMS: Record<number, PondAnim> = {
         // Finish at hip
         aN = [lerp(95, 20, (armPhase - 0.5) / 0.25), lerp(95, 15, (armPhase - 0.5) / 0.25)];
       } else {
-        // High elbow recovery forward
-        aN = [lerp(20, 180, (armPhase - 0.75) / 0.25), lerp(15, 10, (armPhase - 0.75) / 0.25)];
+        // High elbow recovery OVER the water (arm lifts out of water, elbow high, forearm relaxed)
+        const k = (armPhase - 0.75) / 0.25;
+        aN = [lerp(2, -165, smooth(k)), -88 * Math.sin(Math.PI * clamp(k * 1.08))];
       }
       const fl = flutter(t, 5.5, 16);
       return {
@@ -85,7 +87,7 @@ export const POND_ANIMS: Record<number, PondAnim> = {
         angle: 90,
         roll: Math.sin(t * Math.PI * 2) * 0.35,
         aN,
-        aF: [180 - aN[0] * 0.5, 20],
+        aF: freeArm(t * 2 + 0.5),
         lN: fl.lN,
         lF: fl.lF,
         bubbles: armPhase > 0.3 && armPhase < 0.7 ? 0.3 : 0,
@@ -105,18 +107,17 @@ export const POND_ANIMS: Record<number, PondAnim> = {
       { label: 'Streamlined symmetry', end: 1 },
     ],
     pose: (t: number): Pose => {
-      const rollAngle = Math.sin(t * Math.PI * 2) * 45;
       const fl = flutter(t, 6, 14);
       const stroke = (t * 2) % 1;
       return {
         ...PRONE,
         x: 330,
-        y: FLOAT_Y,
-        angle: 90 + Math.sin(t * Math.PI * 2) * 4,
-        roll: Math.sin(t * Math.PI * 2) * 0.7,
-        head: 0, // Head locked still
-        aN: stroke < 0.5 ? [lerp(180, 20, stroke * 2), 40] : [lerp(20, 180, (stroke - 0.5) * 2), 20],
-        aF: stroke >= 0.5 ? [lerp(180, 20, (stroke - 0.5) * 2), 40] : [lerp(20, 180, stroke * 2), 20],
+        y: POND_SURFACE - 3,
+        angle: 86 + Math.sin(t * Math.PI * 2) * 2,
+        roll: Math.abs(Math.sin(t * Math.PI * 2)) * 0.45,
+        head: 6, // Head stays steady, crown & brow above water
+        aN: freeArm(stroke),
+        aF: freeArm(stroke + 0.5),
         lN: fl.lN,
         lF: fl.lF,
       };
@@ -136,25 +137,21 @@ export const POND_ANIMS: Record<number, PondAnim> = {
     ],
     pose: (t: number): Pose => {
       const fl = flutter(t, 6, 14);
-      // 3 stroke cycle: stroke 1 (0-0.3), stroke 2 (0.3-0.6), stroke 3 + breathe (0.6-0.9), return (0.9-1.0)
-      let headRoll = 0;
-      let mouth = 0;
-      let bubbles = 0.4;
-      if (t >= 0.62 && t <= 0.85) {
-        headRoll = Math.sin(((t - 0.62) / 0.23) * Math.PI) * 0.85;
-        mouth = headRoll > 0.4 ? 0.8 : 0;
-        bubbles = 0; // Inhaling in the pocket
-      }
+      // 3 stroke cycle: stroke 1 (0-0.3), stroke 2 (0.3-0.6), stroke 3 + breathe (0.6-0.88), return (0.88-1.0)
+      const breathK = t >= 0.6 && t <= 0.88 ? Math.sin(((t - 0.6) / 0.28) * Math.PI) : 0;
+      const headRoll = breathK * 0.95;
+      const mouth = breathK > 0.35 ? 1 : 0;
+      const bubbles = breathK > 0.15 ? 0 : 0.45;
       return {
         ...PRONE,
         x: 330,
-        y: FLOAT_Y + (t > 0.6 && t < 0.85 ? -3 : 0),
-        angle: 90,
-        roll: headRoll * 0.6,
-        head: headRoll * 20,
+        y: POND_SURFACE + 3 - breathK * 10,
+        angle: 89 - breathK * 5,
+        roll: headRoll,
+        head: headRoll * 14,
         mouth,
-        aN: [lerp(180, 20, (t * 3) % 1), 35],
-        aF: [lerp(20, 180, (t * 3) % 1), 25],
+        aN: freeArm(t * 3),
+        aF: freeArm(t * 3 + 0.5),
         lN: fl.lN,
         lF: fl.lF,
         bubbles,
@@ -238,8 +235,8 @@ export const POND_ANIMS: Record<number, PondAnim> = {
           x: lerp(240, 420, t / 0.48),
           y: FLOAT_Y,
           angle: 90,
-          aN: [lerp(180, 20, (t * 5) % 1), 35],
-          aF: [lerp(20, 180, (t * 5) % 1), 25],
+          aN: freeArm(t * 5),
+          aF: freeArm(t * 5 + 0.5),
           lN: fl.lN,
           lF: fl.lF,
         };
@@ -295,8 +292,8 @@ export const POND_ANIMS: Record<number, PondAnim> = {
         y: FLOAT_Y,
         angle: 90,
         roll: Math.sin(t * Math.PI * 2) * 0.4,
-        aN: [lerp(180, 20, (t * 1.5) % 1), 30],
-        aF: [lerp(20, 180, (t * 1.5) % 1), 30],
+        aN: freeArm(t * 1.5),
+        aF: freeArm(t * 1.5 + 0.5),
         lN: fl.lN,
         lF: fl.lF,
       };
@@ -314,87 +311,134 @@ export const POND_ANIMS: Record<number, PondAnim> = {
       { label: 'Underwater back glide', end: 0.75, hl: ['body'] },
       { label: 'Breakout into backstroke', end: 1, hl: ['armN', 'armF'] },
     ],
-    pose: keys({ ...SUPINE, x: 140, y: FLOAT_Y + 15, angle: -90, aN: [180, 0], aF: [180, 0], lN: [90, -80], lF: [90, -80] }, [
+    pose: keys({ ...SUPINE, x: 138, y: POND_SURFACE + 14, angle: 90, facing: -1, aN: [180, 0], aF: [180, 0], lN: [90, -80], lF: [90, -80] }, [
       [0, {}],
-      [0.25, { lN: [80, -70], lF: [80, -70] }],
-      [0.45, { x: 260, y: FLOAT_Y + 8, lN: [0, 0], lF: [0, 0] }],
-      [0.72, { x: 380, y: FLOAT_Y - 2 }],
-      [1, { x: 420, aN: [120, 10], aF: [300, 10], lN: [15, 0], lF: [-15, 0] }],
+      [0.25, { lN: [85, -75], lF: [85, -75] }],
+      [0.45, { x: 260, y: POND_SURFACE + 8, lN: [0, 0], lF: [0, 0] }],
+      [0.72, { x: 380, y: POND_SURFACE + 2 }],
+      [1, { x: 430, aN: [120, 10], aF: [300, 10], lN: [15, 0], lF: [-15, 0] }],
     ]),
   },
 
   // Drop 9: Pool-Wall Breaststroke Whip Kick Mechanics
   9: {
-    duration: 3800,
-    camera: KICK_CAM,
+    duration: 4200,
+    camera: { name: 'Wall whip-kick view', z: 1.55, cx: 205, cy: 225 },
     guide: 'kick',
     phases: [
-      { label: 'Heels draw to buttocks', end: 0.3, hl: ['legs', 'legN'] },
-      { label: 'Ankles flex outward (duck feet)', end: 0.55, hl: ['legs'] },
-      { label: 'Circular backward whip snap', end: 0.8, hl: ['legs'] },
-      { label: 'Squeeze & hold glide', end: 1, hl: ['legs'] },
+      { label: 'Wall setup & alignment', end: 0.2, hl: ['arms', 'body'] },
+      { label: 'Heel recovery (up)', end: 0.45, hl: ['legs', 'legN'] },
+      { label: 'Foot catch (out)', end: 0.65, hl: ['legs'] },
+      { label: 'Whip, snap & glide', end: 1, hl: ['legs'] },
     ],
     pose: (t: number): Pose => {
       const cycle = t % 1;
-      let kneeAngle = 0;
-      let ankleAngle = 0;
-      if (cycle < 0.3) {
-        // Recovery: knees bend, heels come up
-        kneeAngle = lerp(0, 85, cycle / 0.3);
-        ankleAngle = lerp(0, 30, cycle / 0.3);
-      } else if (cycle < 0.55) {
-        // Catch: feet turn out
-        kneeAngle = 85;
-        ankleAngle = 45;
-      } else if (cycle < 0.8) {
-        // Whip: snap legs together
-        const p = (cycle - 0.55) / 0.25;
-        kneeAngle = lerp(85, 0, p);
-        ankleAngle = lerp(45, 0, p);
+      let lN: [number, number] = [0, 0];
+      let lF: [number, number] = [0, 0];
+      if (cycle < 0.2) {
+        // 1. Wall Setup & Body Alignment — flat on stomach, legs extended
+        lN = [0, 0];
+        lF = [0, 0];
+      } else if (cycle < 0.45) {
+        // 2. Heel Recovery (Up) — thighs stay high, heels draw smoothly up toward glutes
+        const k = smooth((cycle - 0.2) / 0.25);
+        lN = [lerp(0, 18, k), lerp(0, -115, k)];
+        lF = [lerp(0, 12, k), lerp(0, -110, k)];
+      } else if (cycle < 0.65) {
+        // 3. Foot Catch / Dorsiflexion (Out) — rotate feet outward to catch water
+        const k = smooth((cycle - 0.45) / 0.2);
+        lN = [lerp(18, 28, k), lerp(-115, -92, k)];
+        lF = [lerp(12, 22, k), lerp(-110, -88, k)];
+      } else if (cycle < 0.85) {
+        // 4. Whip & Snap (Around & Together) — accelerating circular sweep to straight streamline
+        const k = smooth((cycle - 0.65) / 0.2);
+        lN = [lerp(28, 2, k), lerp(-92, 0, k)];
+        lF = [lerp(22, -2, k), lerp(-88, 0, k)];
       } else {
-        // Squeeze & glide
-        kneeAngle = 0;
-        ankleAngle = 0;
+        // Hold narrow streamline glide (1–2s feel)
+        lN = [0, 0];
+        lF = [0, 0];
       }
       return {
         ...PRONE,
-        x: 280,
-        y: FLOAT_Y,
-        angle: 90,
-        aN: [140, 20], // Hands holding pool wall
-        aF: [140, 20],
-        lN: [kneeAngle, -ankleAngle],
-        lF: [kneeAngle, -ankleAngle],
+        x: 164,
+        y: POND_SURFACE + 4,
+        angle: -90,
+        facing: -1,
+        head: -4,
+        aN: [165, 10], // Hands gripping pool wall edge
+        aF: [168, 8],
+        lN,
+        lF,
+        bubbles: cycle > 0.62 && cycle < 0.85 ? 0.35 : 0.08,
       };
     },
   },
 
   // Drop 10: Supported Breaststroke Kick with Board (15m)
   10: {
-    duration: 3800,
-    camera: KICK_CAM,
+    duration: 4600,
+    camera: { name: 'Board whip-kick & glide view', z: 1.5, cx: 290, cy: 228 },
     guide: 'kick',
     phases: [
-      { label: 'Heels recover, board stable', end: 0.3, hl: ['legs'] },
-      { label: 'Flex toes outward', end: 0.5, hl: ['legs'] },
-      { label: 'Whip kick snap backward', end: 0.75, hl: ['legs'] },
-      { label: '2-second forward surge glide', end: 1, hl: ['body', 'legs'] },
+      { label: 'Wall push-off & flat board grip', end: 0.22, hl: ['arms', 'body'] },
+      { label: 'Heel recovery (up, narrow knees)', end: 0.45, hl: ['legs'] },
+      { label: 'Whip kick snap together', end: 0.72, hl: ['legs'] },
+      { label: 'Streamline glide & chin breath', end: 1, hl: ['head', 'body'] },
     ],
     pose: (t: number): Pose => {
       const cycle = t % 1;
-      let knee = 0;
-      if (cycle < 0.35) knee = lerp(0, 80, cycle / 0.35);
-      else if (cycle < 0.7) knee = lerp(80, 0, (cycle - 0.35) / 0.35);
-      else knee = 0;
+      let x = 160;
+      let y = POND_SURFACE + 4;
+      let head = 0;
+      let mouth = 0;
+      let lN: [number, number] = [0, 0];
+      let lF: [number, number] = [0, 0];
+      if (cycle < 0.22) {
+        // 1. Wall push-off & flat board grip, face submerged looking down
+        const k = smooth(cycle / 0.22);
+        x = lerp(155, 240, k);
+      } else if (cycle < 0.45) {
+        // 2. Body alignment & Heel recovery (up)
+        const k = smooth((cycle - 0.22) / 0.23);
+        x = lerp(240, 265, k);
+        lN = [lerp(0, 18, k), lerp(0, -115, k)];
+        lF = [lerp(0, 12, k), lerp(0, -110, k)];
+      } else if (cycle < 0.72) {
+        // 3. Foot catch (out) -> Whip kick snap together & surge forward
+        const sub = (cycle - 0.45) / 0.27;
+        if (sub < 0.4) {
+          const k = smooth(sub / 0.4);
+          x = lerp(265, 278, k);
+          lN = [lerp(18, 28, k), lerp(-115, -92, k)];
+          lF = [lerp(12, 22, k), lerp(-110, -88, k)];
+        } else {
+          const k = smooth((sub - 0.4) / 0.6);
+          x = lerp(278, 365, k);
+          lN = [lerp(28, 0, k), lerp(-92, 0, k)];
+          lF = [lerp(22, 0, k), lerp(-88, 0, k)];
+        }
+      } else {
+        // 4. Glide & Breathe (lift chin slightly to inhale, then face back down)
+        const sub = (cycle - 0.72) / 0.28;
+        x = lerp(365, 420, smooth(sub));
+        const breath = Math.sin(sub * Math.PI);
+        y = POND_SURFACE + 4 - breath * 5;
+        head = -breath * 22;
+        mouth = breath > 0.45 ? 0.9 : 0;
+      }
       return {
         ...PRONE,
-        x: 330,
-        y: FLOAT_Y - 2,
+        x,
+        y,
         angle: 90,
-        aN: [180, 5], // Hands on kickboard
-        aF: [180, 5],
-        lN: [knee, -knee * 0.4],
-        lF: [knee, -knee * 0.4],
+        head,
+        mouth,
+        aN: [178, 4], // Hands holding front edge of kickboard flat at surface
+        aF: [178, 4],
+        lN,
+        lF,
+        bubbles: cycle < 0.72 ? 0.25 : 0,
       };
     },
   },
@@ -447,8 +491,8 @@ export const POND_ANIMS: Record<number, PondAnim> = {
           x: lerp(240, 420, t / 0.48),
           y: FLOAT_Y,
           angle: 90,
-          aN: [lerp(180, 20, (t * 5) % 1), 35],
-          aF: [lerp(20, 180, (t * 5) % 1), 25],
+          aN: freeArm(t * 5),
+          aF: freeArm(t * 5 + 0.5),
           lN: fl.lN,
           lF: fl.lF,
         };
@@ -499,8 +543,8 @@ export const POND_ANIMS: Record<number, PondAnim> = {
         roll: Math.sin(t * Math.PI * 3) * 0.5,
         head: breathe ? 15 : 0,
         mouth: breathe ? 0.7 : 0,
-        aN: [lerp(180, 20, (t * 3) % 1), 35],
-        aF: [lerp(20, 180, (t * 3) % 1), 25],
+        aN: freeArm(t * 3),
+        aF: freeArm(t * 3 + 0.5),
         lN: fl.lN,
         lF: fl.lF,
       };
@@ -701,8 +745,8 @@ export const POND_ANIMS: Record<number, PondAnim> = {
           x: lerp(340, 420, fT),
           y: FLOAT_Y,
           angle: 90,
-          aN: [lerp(180, 20, (fT * 4) % 1), 35],
-          aF: [lerp(20, 180, (fT * 4) % 1), 25],
+          aN: freeArm(fT * 4),
+          aF: freeArm(fT * 4 + 0.5),
           lN: fl.lN,
           lF: fl.lF,
         };

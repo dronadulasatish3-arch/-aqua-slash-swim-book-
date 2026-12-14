@@ -180,18 +180,18 @@ export function PondSection({
                       ? 'bg-cyan-400 text-[#06214a] ring-2 ring-white scale-105'
                       : 'bg-white/15 text-slate-300 hover:bg-white/25'
                   )}
-                  title={`Drop ${dropId}: ${getPondSkill(dropId).name}`}
+                  title={`Drop ${dropId + 36}: ${getPondSkill(dropId).name}`}
                 >
-                  {isDone ? '✓' : `💧${dropId}`}
+                  {isDone ? '✓' : `💧${dropId + 36}`}
                 </button>
               );
             })}
           </div>
 
           <div className="mt-4 flex items-center justify-between text-xs font-extrabold text-teal-200">
-            <span>Pond 1: Drops 1–6</span>
-            <span>Pond 2: Drops 7–12</span>
-            <span>Pond 3: Drops 13–18</span>
+            <span>Pond 1: Drops 37–42</span>
+            <span>Pond 2: Drops 43–48</span>
+            <span>Pond 3: Drops 49–54</span>
           </div>
 
           {/* Reset button */}
@@ -282,7 +282,7 @@ export function PondSection({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[11px] font-black uppercase tracking-wider text-teal-600">
-                        💧 Drop {k.id} of 18 · {k.focus}
+                        💧 Drop {k.id + 36} of 54 · {k.focus}
                       </span>
                       <span className="block font-display text-sm sm:text-base font-bold text-[#06214a] leading-snug">
                         {k.name}
@@ -314,7 +314,7 @@ export function PondSection({
             </span>
             <div>
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-teal-300">
-                Pond Level {activeSkill.level} · Drop {activeSkill.id} of 18
+                Pond Level {activeSkill.level} · Drop {activeSkill.id + 36} of 54
               </p>
               <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase leading-tight text-white">
                 {activeSkill.name}
@@ -334,7 +334,7 @@ export function PondSection({
           <div className="shrink-0 w-full sm:w-auto">
             {activeSt === 'COMPLETED' ? (
               <div className="rounded-2xl bg-emerald-500/20 border-2 border-emerald-400 px-6 py-3 text-center font-black text-emerald-300">
-                ✓ Drop {activeSkill.id} Earned!
+                ✓ Drop {activeSkill.id + 36} Earned!
               </div>
             ) : (
               <button

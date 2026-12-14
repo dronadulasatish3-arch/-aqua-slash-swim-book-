@@ -281,3 +281,55 @@ body {
     page-break-after: always;
   }
 }
+
+/* ── Aqua Slash Rescue Game (Scoped) ── */
+.rescue-game-root {
+  --navy: #0b2545;
+  --yel: #ffd23f;
+  --blue: #1e88e5;
+  font-family: "Trebuchet MS", "Segoe UI Rounded", "Segoe UI", system-ui, sans-serif;
+  color: var(--navy);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.rescue-game-root .screen-bg {
+  background:
+    radial-gradient(circle at 85% 12%, #ffe58a 0, #ffd23f 6%, rgba(255, 210, 63, 0) 7.5%),
+    linear-gradient(180deg, #29b6f6 0%, #1e88e5 55%, #0d47a1 100%);
+}
+
+.rescue-game-root .cel {
+  border: 3px solid var(--navy);
+  box-shadow: 0 5px 0 var(--navy);
+}
+
+.rescue-game-root .logo-text {
+  color: var(--yel);
+  -webkit-text-stroke: 3px var(--navy);
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--navy);
+  letter-spacing: 0.02em;
+}
+
+@keyframes wave-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes pop {
+  0% { transform: scale(0.7); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.rescue-game-root .wave-layer { animation: wave-slide 14s linear infinite; }
+.rescue-game-root .wave-layer.slow { animation-duration: 24s; }
+.rescue-game-root .bob { animation: bob 3s ease-in-out infinite; }
+.rescue-game-root .pop { animation: pop 0.45s ease-out both; }
+
+.rescue-game-root .thin-scroll::-webkit-scrollbar { width: 8px; }
+.rescue-game-root .thin-scroll::-webkit-scrollbar-thumb { background: rgba(11, 37, 69, 0.5); border-radius: 8px; }

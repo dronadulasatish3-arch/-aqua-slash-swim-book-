@@ -299,7 +299,10 @@ export function GlassScene({
                   <g transform={`translate(${p.x} ${p.y - 26})`}>
                     <rect x={-34} y={-10} width={68} height={18} rx={9} fill="#06214a" fillOpacity={0.85} stroke="#ffe066" />
                     <text textAnchor="middle" dominantBaseline="central" fontSize={9} fontWeight={800} fill="#ffe066">
-                      {[...hl][0]?.toUpperCase()}
+                      {(() => {
+                        const k = [...hl][0];
+                        return k === 'armN' || k === 'armF' ? 'ARMS' : k === 'legN' || k === 'legF' ? 'LEGS' : k?.toUpperCase();
+                      })()}
                     </text>
                   </g>
                 );
@@ -366,7 +369,7 @@ export function GlassScene({
                   type="button"
                   disabled={busy}
                   onClick={onAddDrop}
-                  className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 disabled:opacity-45 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
+                  className="min-h-9 touch-manipulation rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 disabled:opacity-45 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
                 >
                   💧 Add Drop
                 </button>
@@ -375,7 +378,7 @@ export function GlassScene({
                 type="button"
                 disabled={!onPrev}
                 onClick={onPrev}
-                className="rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
+                className="min-h-9 touch-manipulation rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
               >
                 ⏮ Last
               </button>
@@ -383,7 +386,7 @@ export function GlassScene({
                 type="button"
                 disabled={!onNext}
                 onClick={onNext}
-                className="rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
+                className="min-h-9 touch-manipulation rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
               >
                 {nextLabel || 'Next ⏭'}
               </button>

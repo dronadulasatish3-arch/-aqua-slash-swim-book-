@@ -1,0 +1,10 @@
+export const WORLD_W = 1560;
+export const GROUND = 410;
+export const PL = 780;
+export const PR = 1500;
+export const WS = 424;
+export const ALARM_X = 290;
+export const RACK_X = 425;
+export const PHONE_X = 560;
+export const GUARD_X = 650;
+export const SAFE_X = 715;

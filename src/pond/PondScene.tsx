@@ -278,6 +278,21 @@ export function PondScene({
 
             {/* Swimmer model */}
             <Swimmer pose={pose} hl={hl} />
+            {skillId === 10 && (() => {
+              const lm = landmarks(pose);
+              return (
+                <rect
+                  x={lm.handN.x - 10}
+                  y={POND_SURFACE - 3}
+                  width={34}
+                  height={6}
+                  rx={3}
+                  fill="#facc15"
+                  stroke="#0284c7"
+                  strokeWidth={1.5}
+                />
+              );
+            })()}
 
             {/* Water surface overlay tint */}
             <path d={`${surfacePath} L 900 ${POND_FLOOR} L ${POND_WALL_X} ${POND_FLOOR} Z`} fill="url(#pondWaterTint)" />
@@ -333,7 +348,10 @@ export function PondScene({
                   <g transform={`translate(${p.x} ${p.y - 28})`}>
                     <rect x={-36} y={-11} width={72} height={20} rx={10} fill="#06214a" fillOpacity={0.9} stroke="#38bdf8" strokeWidth={1.5} />
                     <text textAnchor="middle" dominantBaseline="central" fontSize={9.5} fontWeight={900} fill="#38bdf8">
-                      {[...hl][0]?.toUpperCase()}
+                      {(() => {
+                        const k = [...hl][0];
+                        return k === 'armN' || k === 'armF' ? 'ARMS' : k === 'legN' || k === 'legF' ? 'LEGS' : k?.toUpperCase();
+                      })()}
                     </text>
                   </g>
                 );
@@ -342,7 +360,7 @@ export function PondScene({
         </svg>
 
         {/* Bottom Cue & Phase Pill */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-16 flex items-center justify-between px-3 sm:px-5">
+        <div className="pointer-events-none absolute inset-x-0 bottom-3 flex items-center justify-between px-3 sm:px-5">
           <div className="rounded-full bg-[#06214a]/90 px-3.5 py-1.5 text-xs font-bold text-cyan-200 shadow-lg border border-cyan-400/40 backdrop-blur">
             📍 Step {currentPhaseIndex + 1}/{anim.phases.length}: <span className="text-white font-extrabold">{phase.label}</span>
           </div>
@@ -419,7 +437,7 @@ export function PondScene({
                 <button
                   type="button"
                   onClick={onAddDrop}
-                  className="rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
+                  className="min-h-9 touch-manipulation rounded-xl bg-gradient-to-r from-amber-300 to-yellow-400 hover:brightness-105 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer shadow transition"
                 >
                   💧 Add Drop
                 </button>
@@ -428,7 +446,7 @@ export function PondScene({
                 type="button"
                 disabled={!onPrev}
                 onClick={onPrev}
-                className="rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
+                className="min-h-9 touch-manipulation rounded-xl bg-white/15 hover:bg-white/25 disabled:opacity-35 px-3 py-1.5 text-xs font-black text-white cursor-pointer disabled:cursor-not-allowed transition"
               >
                 ⏮ Last
               </button>
@@ -436,7 +454,7 @@ export function PondScene({
                 type="button"
                 disabled={!onNext}
                 onClick={onNext}
-                className="rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
+                className="min-h-9 touch-manipulation rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-35 px-3.5 py-1.5 text-xs font-black text-[#06214a] cursor-pointer disabled:cursor-not-allowed transition shadow"
               >
                 {nextLabel || 'Next ⏭'}
               </button>

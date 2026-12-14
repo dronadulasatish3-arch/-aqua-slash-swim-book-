@@ -28,6 +28,7 @@ import { SwimVideoDashboard } from "./components/SwimVideoDashboard";
 // Dashboard 3: Swim Learning Resources & Technique Demonstrations
 import { SwimLearningResources } from "./components/SwimLearningResources";
 import WorkshopSection from "./workshop/WorkshopSection";
+import RescueGameSection from "./rescue-game/RescueGameSection";
 import { AquaCoachBot } from "./components/AquaCoachBot";
 import { StudentPopupBanner } from "./components/StudentPopupBanner";
 import { useIdentity } from "./lib/identity";
@@ -54,10 +55,10 @@ import {
   Minimize,
 } from "lucide-react";
 
-export type MainTab = "home" | "book" | "library" | "resources" | "workshop";
+export type MainTab = "home" | "book" | "library" | "resources" | "workshop" | "rescue";
 type LibrarySubTab = "videos" | "comics";
 type StoryEdition = "illustrated" | "vector";
-const MAIN_TAB_ORDER: MainTab[] = ["home", "book", "library", "resources", "workshop"];
+const MAIN_TAB_ORDER: MainTab[] = ["home", "book", "library", "resources", "workshop", "rescue"];
 
 function VectorCover({
   onStart,
@@ -147,9 +148,10 @@ function MainComicStoryApp() {
   } = useAdmin();
   const { student } = useIdentity();
 
-  // Main Navigation: 'home' | 'book' | 'library' | 'resources' | 'workshop' (opens Home Screen first)
+  // Main Navigation: 'home' | 'book' | 'library' | 'resources' | 'workshop' | 'rescue' (opens Home Screen first)
   const [mainTab, setMainTab] = useState<MainTab>(() => {
     const h = (typeof window !== "undefined" ? window.location.hash : "").toLowerCase();
+    if (h.includes("rescue")) return "rescue";
     if (h.includes("workshop")) return "workshop";
     if (h.includes("resources") || h.includes("safety") || h.includes("technique")) return "resources";
     if (h.includes("library") || h.includes("video") || h.includes("comic")) return "library";
@@ -175,6 +177,7 @@ function MainComicStoryApp() {
       library: "#swim-library",
       resources: "#resources",
       workshop: "#workshop",
+      rescue: "#rescue-game",
     };
     window.history.replaceState(null, "", hashMap[tab]);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -237,7 +240,7 @@ function MainComicStoryApp() {
   const handleTouchStart = (e: React.TouchEvent) => {
     const target = e.target as HTMLElement | null;
     if (target) {
-      if (target.closest("input, textarea, select, button, a, canvas, svg, [role='slider'], [data-no-swipe]")) {
+      if (target.closest("input, textarea, select, button, a, canvas, svg, [role='slider'], [data-no-swipe], .rescue-game-root")) {
         touchStart.current = null;
         return;
       }
@@ -448,6 +451,7 @@ function MainComicStoryApp() {
                   { key: "library", label: "🎬 Swim Library" },
                   { key: "resources", label: "📚 Resources" },
                   { key: "workshop", label: "🛠️ Workshop" },
+                  { key: "rescue", label: "🛟 Rescue Game" },
                 ] as { key: MainTab; label: string }[]
               ).map((t) => {
                 const active = mainTab === t.key;
@@ -520,6 +524,7 @@ function MainComicStoryApp() {
                 { key: "library", label: "🎬 Library" },
                 { key: "resources", label: "📚 Guides" },
                 { key: "workshop", label: "🛠️ Workshop" },
+                { key: "rescue", label: "🛟 Rescue" },
               ] as { key: MainTab; label: string }[]
             ).map((t) => {
               const active = mainTab === t.key;
@@ -697,8 +702,11 @@ function MainComicStoryApp() {
       {/* 4. WORKSHOP (3D Interactive Water-Safety Series) */}
       {mainTab === "workshop" && <WorkshopSection />}
 
-      {/* Aqua AI Bot on Home, Library, Resources & Workshop (Swim Book renders its own) */}
-      {mainTab !== "book" && (
+      {/* 5. RESCUE GAME (Aqua Slash Water-Safety & Rescue Adventure) */}
+      {mainTab === "rescue" && <RescueGameSection />}
+
+      {/* Aqua AI Bot on Home, Library, Resources & Workshop (Swim Book renders its own; hidden in Rescue Game) */}
+      {mainTab !== "book" && mainTab !== "rescue" && (
         <AquaCoachBot student={student} onNavigate={() => navigateMainTab("book")} />
       )}
 
