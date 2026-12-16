@@ -171,6 +171,21 @@ const COACHING_TOPICS: CoachingTopic[] = [
     cues: ['Chest press, hip wave', 'Legs glued together', 'Whip from the core'],
     stage: { label: 'Practice in Pond Level 3 →', section: 'pond' },
   },
+  {
+    title: 'Aqua Games & Controls Guide (6 Water Worlds + Rescue)',
+    keywords: ['game', 'games', 'aqua', 'button', 'buttons', 'control', 'controls', 'use', 'action', 'rescue', '112', 'keypad', 'lake', 'river', 'ocean', 'rip', 'current', 'field', 'world', 'worlds', 'explore'],
+    summary:
+      'Aqua Games lets you explore 6 interactive Water Worlds (01 Glass, 02 Pool, 03 Pond, 04 Lake, 05 River, 06 Ocean) + the 10-Level Rescue & Self-Rescue Simulator.',
+    steps: [
+      '• Move Left / Right: Tap ◀ / ▶ buttons (or press A / D / Arrow keys on keyboard).',
+      '• ⚡ USE (Key E): Inspect glowing hotspots, ring the alarm, pick up the rescue pole, or dial 112 (tap keypad numbers or type 1-1-2).',
+      '• ★ ACTION (Space): Blow bubbles/float in Glass, swim & glide in Pool, scan murky Pond water, toggle Lake wind, drop River drift leaf, or toggle Ocean rip-current view.',
+      '• ▲ UP / ▼ DOWN (Self-Rescue): Move up/down in water; 🎮 BUTTONS toggles on-screen controls anytime.',
+    ],
+    mistakes: 'Never jump into unfamiliar Pond, Lake, River, or Ocean water — reward safe observation, calling help, and dry-deck Reach or Throw.',
+    cues: ['Explore → Experience → Challenge', '◀ ▶ Move · ⚡ USE · ★ ACTION', 'Reach or Throw, Never Go In'],
+    stage: { label: 'Practice in Glass Stage →', section: 'glass' },
+  },
 ];
 
 function countLevels(ids: number[]): number {

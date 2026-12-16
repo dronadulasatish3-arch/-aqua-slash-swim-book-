@@ -28,7 +28,7 @@ import { SwimVideoDashboard } from "./components/SwimVideoDashboard";
 // Dashboard 3: Swim Learning Resources & Technique Demonstrations
 import { SwimLearningResources } from "./components/SwimLearningResources";
 import WorkshopSection from "./workshop/WorkshopSection";
-import RescueGameSection from "./rescue-game/RescueGameSection";
+import AquaGamesSection from "./aqua-games/AquaGamesSection";
 import { AquaCoachBot } from "./components/AquaCoachBot";
 import { StudentPopupBanner } from "./components/StudentPopupBanner";
 import { useIdentity } from "./lib/identity";
@@ -151,7 +151,7 @@ function MainComicStoryApp() {
   // Main Navigation: 'home' | 'book' | 'library' | 'resources' | 'workshop' | 'rescue' (opens Home Screen first)
   const [mainTab, setMainTab] = useState<MainTab>(() => {
     const h = (typeof window !== "undefined" ? window.location.hash : "").toLowerCase();
-    if (h.includes("rescue")) return "rescue";
+    if (h.includes("aqua-games") || h.includes("games") || h.includes("rescue")) return "rescue";
     if (h.includes("workshop")) return "workshop";
     if (h.includes("resources") || h.includes("safety") || h.includes("technique")) return "resources";
     if (h.includes("library") || h.includes("video") || h.includes("comic")) return "library";
@@ -177,7 +177,7 @@ function MainComicStoryApp() {
       library: "#swim-library",
       resources: "#resources",
       workshop: "#workshop",
-      rescue: "#rescue-game",
+      rescue: "#aqua-games",
     };
     window.history.replaceState(null, "", hashMap[tab]);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -451,7 +451,7 @@ function MainComicStoryApp() {
                   { key: "library", label: "🎬 Swim Library" },
                   { key: "resources", label: "📚 Resources" },
                   { key: "workshop", label: "🛠️ Workshop" },
-                  { key: "rescue", label: "🛟 Rescue Game" },
+                  { key: "rescue", label: "🎮 Aqua Games" },
                 ] as { key: MainTab; label: string }[]
               ).map((t) => {
                 const active = mainTab === t.key;
@@ -524,7 +524,7 @@ function MainComicStoryApp() {
                 { key: "library", label: "🎬 Library" },
                 { key: "resources", label: "📚 Guides" },
                 { key: "workshop", label: "🛠️ Workshop" },
-                { key: "rescue", label: "🛟 Rescue" },
+                { key: "rescue", label: "🎮 Games" },
               ] as { key: MainTab; label: string }[]
             ).map((t) => {
               const active = mainTab === t.key;
@@ -702,12 +702,12 @@ function MainComicStoryApp() {
       {/* 4. WORKSHOP (3D Interactive Water-Safety Series) */}
       {mainTab === "workshop" && <WorkshopSection />}
 
-      {/* 5. RESCUE GAME (Aqua Slash Water-Safety & Rescue Adventure) */}
-      {mainTab === "rescue" && <RescueGameSection />}
+      {/* 5. AQUA GAMES (Six Water Worlds + Rescue & Self-Rescue Simulator) */}
+      {mainTab === "rescue" && <AquaGamesSection onOpenSwimStage={navigateMainTab} />}
 
-      {/* Aqua AI Bot on Home, Library, Resources & Workshop (Swim Book renders its own; hidden in Rescue Game) */}
-      {mainTab !== "book" && mainTab !== "rescue" && (
-        <AquaCoachBot student={student} onNavigate={() => navigateMainTab("book")} />
+      {/* Aqua AI Bot on Home, Library, Resources, Workshop & Aqua Games (Swim Book renders its own) */}
+      {mainTab !== "book" && (
+        <AquaCoachBot student={student} onNavigate={(sec) => navigateMainTab(sec === "library" ? "library" : "book")} />
       )}
 
       {/* Admin-Controlled Pop-Up Announcement Modal for Students */}
