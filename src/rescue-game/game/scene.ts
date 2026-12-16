@@ -28,6 +28,8 @@ export abstract class Scene {
   protected abstract setup(step: number, restore: boolean): void;
   abstract update(dt: number, s: InputState): void;
   abstract draw(ctx: CanvasRenderingContext2D): void;
+  onTap?(x: number, y: number): void;
+  onKey?(key: string): void;
 
   advance() {
     if (this.done) return;

@@ -7,13 +7,13 @@ import { isUnlocked, keyOf, nextAfter, nextToPlay, rankOf, type Save } from '../
 function Shell({ children, title, onBack, right }: { children: ReactNode; title: string; onBack: () => void; right?: ReactNode }) {
   return (
     <div className="screen-bg relative h-full w-full overflow-hidden">
-      <div className="thin-scroll relative z-10 h-full overflow-y-auto px-4 pb-28 pt-4 sm:px-8">
-        <div className="mx-auto flex max-w-5xl items-center gap-3">
-          <Btn variant="white" onClick={onBack} className="!px-4 !py-2">◀ Back</Btn>
-          <h1 className="logo-text flex-1 text-center text-2xl font-black uppercase sm:text-4xl">{title}</h1>
-          <div className="min-w-[86px] text-right">{right}</div>
+      <div className="thin-scroll relative z-10 h-full overflow-y-auto px-3 pb-20 pt-3 sm:px-8 sm:pb-24 sm:pt-4">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 sm:gap-3">
+          <Btn variant="white" onClick={onBack} className="!px-3 !py-1.5 text-xs sm:!px-4 sm:!py-2 sm:text-sm shrink-0">◀ Back</Btn>
+          <h1 className="logo-text min-w-0 flex-1 truncate text-center text-xl font-black uppercase sm:text-3xl md:text-4xl">{title}</h1>
+          <div className="shrink-0 text-right">{right}</div>
         </div>
-        <div className="mx-auto mt-5 max-w-5xl">{children}</div>
+        <div className="mx-auto mt-4 sm:mt-5 max-w-5xl">{children}</div>
       </div>
       <Waves />
     </div>
@@ -41,36 +41,36 @@ export function Menu({
   const started = Object.keys(save.done).length > 0;
   return (
     <div className="screen-bg relative h-full w-full overflow-hidden">
-      <div className="thin-scroll relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center gap-6 overflow-y-auto px-5 pb-32 pt-6 md:flex-row md:justify-between md:pt-0">
-        <div className="flex w-full max-w-md flex-col items-center gap-4 md:items-start md:justify-center md:self-center">
+      <div className="thin-scroll relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center gap-4 sm:gap-6 overflow-y-auto px-4 pb-20 pt-4 sm:px-5 md:flex-row md:justify-between md:pt-0">
+        <div className="flex w-full max-w-md flex-col items-center gap-3 sm:gap-4 md:items-start md:justify-center md:self-center">
           <div className="text-center md:text-left">
-            <div className="cel inline-block rounded-full bg-white px-3 py-0.5 text-xs font-black uppercase tracking-widest">Water Safety Adventure</div>
-            <h1 className="logo-text mt-2 text-6xl font-black uppercase leading-none sm:text-7xl">Aqua<br />Slash</h1>
+            <div className="cel inline-block rounded-full bg-white px-3 py-0.5 text-[11px] sm:text-xs font-black uppercase tracking-widest">Water Safety Adventure</div>
+            <h1 className="logo-text mt-2 text-5xl font-black uppercase leading-none sm:text-6xl lg:text-7xl">Aqua<br />Slash</h1>
           </div>
-          <Btn onClick={onPlay} className="w-full !py-4 text-2xl">
+          <Btn onClick={onPlay} className="w-full !py-3 sm:!py-4 text-xl sm:text-2xl">
             ▶ {started ? 'Continue' : 'Play'}
             <span className="block text-xs font-bold normal-case tracking-normal opacity-70">
               {MODE_INFO[np.mode].name} · Level {np.level} — {LEVELS[np.mode][np.level - 1].title}
             </span>
           </Btn>
-          <div className="grid w-full grid-cols-2 gap-3">
-            <Btn variant="blue" onClick={() => onMode('rescue')} className="!px-2 text-sm">🛟 Rescue Mission</Btn>
-            <Btn variant="blue" onClick={() => onMode('self')} className="!px-2 text-sm">🏊 Self-Rescue</Btn>
-            <Btn variant="white" onClick={onChars} className="!px-2 text-sm">🧍 Character</Btn>
-            <Btn variant="white" onClick={onAch} className="!px-2 text-sm">🏆 Achievements</Btn>
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:gap-3">
+            <Btn variant="blue" onClick={() => onMode('rescue')} className="!px-2 text-xs sm:text-sm">🛟 Rescue Mission</Btn>
+            <Btn variant="blue" onClick={() => onMode('self')} className="!px-2 text-xs sm:text-sm">🏊 Self-Rescue</Btn>
+            <Btn variant="white" onClick={onChars} className="!px-2 text-xs sm:text-sm">🧍 Character</Btn>
+            <Btn variant="white" onClick={onAch} className="!px-2 text-xs sm:text-sm">🏆 Achievements</Btn>
           </div>
-          <div className="flex w-full items-center justify-between gap-2">
-            <button onClick={onSound} className="cel rounded-full bg-white px-3 py-1 text-sm font-black">
+          <div className="flex w-full flex-wrap items-center justify-center sm:justify-between gap-2">
+            <button onClick={onSound} className="cel rounded-full bg-white px-3 py-1 text-xs sm:text-sm font-black cursor-pointer">
               {save.sound ? '🔊 Sound ON' : '🔇 Sound OFF'}
             </button>
             <XpChip xp={save.xp} />
-            <span className="cel rounded-full bg-white px-3 py-1 text-sm font-black">{rankOf(save.xp)}</span>
+            <span className="cel rounded-full bg-white px-3 py-1 text-xs sm:text-sm font-black">{rankOf(save.xp)}</span>
           </div>
         </div>
-        <div className="relative flex flex-1 items-center justify-center">
-          <div className="bob cel relative rounded-[2.5rem] bg-white/25 p-4 backdrop-blur-sm">
-            <FigurePreview char={save.char} anim="walk" size={230} />
-            <div className="cel absolute -bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-[#ffd23f] px-4 py-1 text-sm font-black uppercase">{CHARS[save.char].name}</div>
+        <div className="relative flex flex-1 items-center justify-center pb-4 md:pb-0">
+          <div className="bob cel relative rounded-[2.2rem] bg-white/25 p-3 sm:p-4 backdrop-blur-sm">
+            <FigurePreview char={save.char} anim="walk" size={200} />
+            <div className="cel absolute -bottom-3.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#ffd23f] px-4 py-1 text-xs sm:text-sm font-black uppercase">{CHARS[save.char].name}</div>
           </div>
         </div>
       </div>
@@ -125,7 +125,7 @@ export function LevelSelect({
         ))}
       </div>
       <div className="cel mb-5 rounded-2xl bg-white/90 p-3">
-        <div className="flex items-center justify-between text-sm font-black uppercase">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-black uppercase">
           <span>{MODE_INFO[mode].blurb}</span>
           <span>{done} / 5</span>
         </div>

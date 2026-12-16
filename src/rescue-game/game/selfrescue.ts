@@ -118,9 +118,10 @@ export class Self1 extends WaterScene {
   calm = 0;
   help: { t: number; x0: number } | null = null;
   private spl = 0;
+  private moving = false;
 
   protected setup(step: number, restore: boolean) {
-    this.help = null;
+    this.help = step === 3 ? { t: 0, x0: this.x } : null;
     this.calm = 0;
     if (step === 0) this.energy = 1;
     if (restore) {
@@ -135,6 +136,7 @@ export class Self1 extends WaterScene {
     const thrash = s.jumpHeld && this.step <= 1;
     if (this.step <= 1) {
       const moving = this.swimMove(dt, s, thrash ? 150 : 90);
+      this.moving = moving;
       const idle = !moving && !thrash && !s.interactHeld;
       if (this.step === 0) {
         const drain = (moving ? 0.07 : 0) + (thrash ? 0.22 : 0);
@@ -158,7 +160,7 @@ export class Self1 extends WaterScene {
         }
       } else if (Math.random() < dt * 1.6) this.fx.bubble(this.x + 10, SURF + 30);
     } else if (this.step === 2) {
-      this.swimMove(dt, s, 65);
+      this.moving = this.swimMove(dt, s, 85);
       this.energy = clamp(this.energy + 0.05 * dt, 0, 1);
       if (s.interactPressed || s.jumpPressed) {
         this.help = { t: 0, x0: this.x };
@@ -166,16 +168,19 @@ export class Self1 extends WaterScene {
         this.advance();
       }
     }
+    if (this.step === 3 && !this.help) {
+      this.help = { t: 0, x0: this.x };
+    }
     if (this.help) {
       const h = this.help;
       h.t += dt;
-      if (h.t > 1.3 && h.t < 1.4) this.g.sfx('throw');
-      if (h.t > 2.5 && h.t < 2.6) {
+      if (h.t > 0.8 && h.t < 0.9) this.g.sfx('throw');
+      if (h.t > 1.7 && h.t < 1.8) {
         this.fx.burst(h.x0 + 40, SURF, 14);
         this.g.sfx('splash');
       }
-      if (h.t > 3.4) this.x = lerp(h.x0, RW - 40, ease(clamp((h.t - 3.4) / 4, 0, 1)));
-      if (h.t > 8.6) this.advance();
+      if (h.t > 2.2) this.x = lerp(h.x0, RW - 40, ease(clamp((h.t - 2.2) / 2.6, 0, 1)));
+      if (h.t > 5.0) this.advance();
     }
     if (Math.random() < dt * 0.6) this.fx.bubble(this.x - 6, SURF + 50);
   }
@@ -192,35 +197,37 @@ export class Self1 extends WaterScene {
     const y = SURF + 30 + sink + this.oy;
     let pose: Pose;
     const h = this.help;
-    if (h && h.t > 2.4) {
-      pose = poseTread(t, this.face, 0.1);
+    if (h && h.t > 1.7) {
+      pose = poseSwim(t * 0.85, 1, 0.7);
       pose.armF = { a: 1.4, b: 0.1 };
       pose.armB = { a: 1.2, b: 0.1 };
-      pose.facing = 1;
+    } else if (this.step >= 2 && this.moving) {
+      pose = poseSwim(t, this.face, 1.0);
     } else if (this.step >= 2) {
       pose = poseWave(t, this.face);
       pose.armB = { a: -0.6 + Math.sin(t * 2) * 0.2, b: 0.4 };
       pose.legF = { a: 0.5 + Math.sin(t * 2.2) * 0.2, b: -0.9 };
       pose.legB = { a: -0.1 + Math.sin(t * 2.2 + 2) * 0.2, b: -0.9 };
     } else if (this.step === 0 && s1thrash(this)) pose = posePanic(t, this.face);
+    else if (this.moving) pose = poseSwim(t, this.face, 1.0);
     else if (this.step === 0) pose = poseTread(t, this.face, 0.7);
     else pose = poseTread(t * 0.6, this.face, 0.12);
     if (this.step === 1) pose.eyes = this.calm > 1 ? 'closed' : 'open';
     const j: Joints = drawFigure(ctx, pose, this.g.look, this.x, y, { anchor: 'hip' });
     // ring + rope
-    if (h && h.t > 1.4) {
+    if (h && h.t > 0.8) {
       const hand = { x: gj.handF.x, y: gj.handF.y };
       let rx: number, ry: number;
       const target = { x: h.x0 + 40, y: SURF };
-      if (h.t < 2.5) {
-        const u = (h.t - 1.4) / 1.1;
+      if (h.t < 1.7) {
+        const u = (h.t - 0.8) / 0.9;
         rx = lerp(hand.x, target.x, u);
         ry = lerp(hand.y, target.y, u) - Math.sin(Math.PI * u) * 90;
       } else {
-        rx = h.t < 3.4 ? target.x : this.x + 30;
+        rx = h.t < 2.2 ? target.x : this.x + 30;
         ry = SURF - 3;
       }
-      rope(ctx, hand.x, hand.y, rx, ry, h.t < 2.5 ? 20 : 34);
+      rope(ctx, hand.x, hand.y, rx, ry, h.t < 1.7 ? 20 : 34);
       drawLifebuoy(ctx, rx, ry, 16, t);
     }
     this.drawWater(ctx);

@@ -31,7 +31,7 @@ export class Rescue1 extends DeckScene {
     { objective: 'Use the emergency PHONE to call 112', tip: 'Stay calm. Say what happened, where you are, and who needs help.' },
     { objective: 'Stand at the SAFE POSITION, hold E to point out the swimmer', tip: 'Stay on dry ground. Point so the responders can find the swimmer quickly.' },
   ];
-  phone: { stage: 'dial' | 'talk'; digits: string; line: number; openedAt: number } | null = null;
+  phone: { stage: 'dial' | 'talk'; digits: string; line: number; openedAt: number; errT: number } | null = null;
   alarmSound = 0;
   ambT = -1;
   point = 0;
@@ -62,7 +62,7 @@ export class Rescue1 extends DeckScene {
       {
         x: PHONE_X, range: 45, label: 'Call 112', enabled: () => this.step === 2 && !this.phone,
         use: () => {
-          this.phone = { stage: 'dial', digits: '', line: 0, openedAt: this.t };
+          this.phone = { stage: 'dial', digits: '', line: 0, openedAt: this.t, errT: 0 };
           this.lockPlayer = true;
         },
       },
@@ -110,23 +110,13 @@ export class Rescue1 extends DeckScene {
     }
     // phone interaction
     const ph = this.phone;
-    if (ph && this.t - ph.openedAt > 0.25 && (s.interactPressed || s.jumpPressed)) {
-      if (ph.stage === 'dial') {
-        ph.digits += '112'[ph.digits.length];
-        this.g.sfx('beep');
-        if (ph.digits.length === 3) {
-          ph.stage = 'talk';
-          ph.openedAt = this.t;
-          this.g.sfx('ding');
-        }
-      } else {
-        ph.line++;
-        this.g.sfx('click');
-        if (ph.line >= CALL_LINES.length) {
-          this.phone = null;
-          this.lockPlayer = false;
-          this.beginResponse();
-          this.advance();
+    if (ph) {
+      if (ph.errT > 0) ph.errT = Math.max(0, ph.errT - dt);
+      if (this.t - ph.openedAt > 0.25 && (s.interactPressed || s.jumpPressed)) {
+        if (ph.stage === 'dial') {
+          this.dialDigit('112'[ph.digits.length]);
+        } else {
+          this.advanceCallLine();
         }
       }
     }
@@ -192,9 +182,13 @@ export class Rescue1 extends DeckScene {
     rrect(ctx, dx, dy, 380, 44, 22, C.red, 5);
     txt(ctx, 'EMERGENCY CALL SIMULATION', dx + 190, dy + 22, 17, '#fff', 'center');
     if (ph.stage === 'dial') {
-      const msg = 'Dial the emergency number. Press E (or Space / the INTERACT button) to press the glowing key.';
+      const msg = ph.errT > 0
+        ? 'Not 112! Try dialing 1 → 1 → 2 on the keypad or keyboard.'
+        : 'Type 1-1-2 on your keyboard or tap the keypad numbers!';
       ctx.font = '700 17px "Trebuchet MS", system-ui, sans-serif';
-      wrap(ctx, msg, 330).forEach((l, i) => txt(ctx, l, dx + 190, dy + 90 + i * 24, 17, C.navy, 'center', null));
+      wrap(ctx, msg, 330).forEach((l, i) =>
+        txt(ctx, l, dx + 190, dy + 90 + i * 24, 17, ph.errT > 0 ? C.red : C.navy, 'center', null),
+      );
       txt(ctx, '1 → 1 → 2', dx + 190, dy + 220, 36, C.red, 'center', null);
     } else {
       const done = CALL_LINES.slice(0, ph.line + 1).reduce((m, l) => (l.chip !== undefined ? Math.max(m, l.chip + 1) : m), 0);
@@ -207,7 +201,73 @@ export class Rescue1 extends DeckScene {
       ctx.font = '700 16px "Trebuchet MS", system-ui, sans-serif';
       txt(ctx, ln.who.toUpperCase(), dx + 20, dy + 212, 14, ln.who === 'You' ? C.blue : C.red, 'left', null);
       wrap(ctx, ln.text, 340).forEach((l, i) => txt(ctx, l, dx + 20, dy + 240 + i * 22, 16, C.navy, 'left', null));
-      txt(ctx, 'Press E to continue ▶', dx + 190, dy + 318, 14, '#78909c', 'center', null);
+      txt(ctx, 'Tap here or press USE / E ▶', dx + 190, dy + 318, 14, '#78909c', 'center', null);
+    }
+  }
+
+  private dialDigit(d: string) {
+    const ph = this.phone;
+    if (!ph || ph.stage !== 'dial') return;
+    if (d === 'Backspace') {
+      ph.digits = ph.digits.slice(0, -1);
+      this.g.sfx('click');
+      return;
+    }
+    if (!/^[0-9*#]$/.test(d) || ph.digits.length >= 3) return;
+    ph.digits += d;
+    this.g.sfx('beep');
+    if (ph.digits.length === 3) {
+      if (ph.digits === '112') {
+        ph.stage = 'talk';
+        ph.openedAt = this.t;
+        this.g.sfx('ding');
+      } else {
+        ph.errT = 1.6;
+        ph.digits = '';
+        this.g.sfx('wrong');
+      }
+    }
+  }
+
+  private advanceCallLine() {
+    const ph = this.phone;
+    if (!ph || ph.stage !== 'talk') return;
+    ph.line++;
+    this.g.sfx('click');
+    if (ph.line >= CALL_LINES.length) {
+      this.phone = null;
+      this.lockPlayer = false;
+      this.beginResponse();
+      this.advance();
+    }
+  }
+
+  onKey(key: string) {
+    const ph = this.phone;
+    if (!ph) return;
+    if (ph.stage === 'dial') {
+      this.dialDigit(key);
+    } else if (key === 'Enter') {
+      this.advanceCallLine();
+    }
+  }
+
+  onTap(x: number, y: number) {
+    const ph = this.phone;
+    if (!ph) return;
+    if (ph.stage === 'dial') {
+      const px = 120, py = 110;
+      const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+      for (let i = 0; i < keys.length; i++) {
+        const kx = px + 40 + (i % 3) * 80;
+        const ky = py + 145 + Math.floor(i / 3) * 46;
+        if (x >= kx && x <= kx + 62 && y >= ky && y <= ky + 36) {
+          this.dialDigit(keys[i]);
+          return;
+        }
+      }
+    } else {
+      this.advanceCallLine();
     }
   }
 }

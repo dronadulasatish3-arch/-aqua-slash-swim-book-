@@ -102,7 +102,13 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
         if (e.key === 'Enter') start();
         return;
       }
-      if (e.key === 'Escape' || e.key.toLowerCase() === 'p') pause(!gameRef.current?.paused);
+      if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+        pause(!gameRef.current?.paused);
+        return;
+      }
+      if (/^[0-9*#]$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter') {
+        gameRef.current?.handleKeyChar(e.key);
+      }
     };
     window.addEventListener('keydown', kd);
     return () => window.removeEventListener('keydown', kd);
@@ -210,7 +216,17 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
         className="@container relative overflow-hidden bg-[#0b2545] shrink-0"
         style={{ width: 'min(100vw, calc(100dvh * 16 / 9))', maxHeight: '100%', aspectRatio: '16 / 9', containerType: 'inline-size' }}
       >
-        <canvas ref={canvasRef} className="block h-full w-full" style={{ touchAction: 'none' }} />
+        <canvas
+          ref={canvasRef}
+          className="block h-full w-full"
+          style={{ touchAction: 'none' }}
+          onPointerDown={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const cx = ((e.clientX - rect.left) / rect.width) * 960;
+            const cy = ((e.clientY - rect.top) / rect.height) * 540;
+            gameRef.current?.handleCanvasTap(cx, cy);
+          }}
+        />
 
         {/* Desktop / Landscape HUD */}
         {hud && !intro && (

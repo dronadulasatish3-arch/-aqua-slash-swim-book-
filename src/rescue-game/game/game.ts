@@ -101,6 +101,16 @@ export class Game {
     this.scene.restoreCheckpoint();
   }
 
+  handleCanvasTap(x: number, y: number) {
+    if (this.paused || this.ended) return;
+    this.scene.onTap?.(x, y);
+  }
+
+  handleKeyChar(key: string) {
+    if (this.paused || this.ended) return;
+    this.scene.onKey?.(key);
+  }
+
   complete() {
     if (this.completed) return;
     this.completed = true;
