@@ -158,6 +158,7 @@ export class Self1 extends WaterScene {
         }
       } else if (Math.random() < dt * 1.6) this.fx.bubble(this.x + 10, SURF + 30);
     } else if (this.step === 2) {
+      this.swimMove(dt, s, 65);
       this.energy = clamp(this.energy + 0.05 * dt, 0, 1);
       if (s.interactPressed || s.jumpPressed) {
         this.help = { t: 0, x0: this.x };

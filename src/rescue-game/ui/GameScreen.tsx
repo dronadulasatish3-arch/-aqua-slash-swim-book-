@@ -280,7 +280,7 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
         {/* Desktop / Landscape Arcade Buttons Overlay */}
         {showButtons && !intro && !paused && (
           <div className="hidden sm:block">
-            <ArcadeButtons />
+            <ArcadeButtons mode={mode} />
           </div>
         )}
       </div>
@@ -288,7 +288,7 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
       {/* Mobile Portrait Bottom Arcade Buttons */}
       {showButtons && !intro && !paused && (
         <div className="w-full px-3 pb-2 pt-1 sm:hidden shrink-0">
-          <ArcadeButtons docked />
+          <ArcadeButtons mode={mode} docked />
         </div>
       )}
 
@@ -304,8 +304,8 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
 
             <div className="mt-3 grid grid-cols-3 gap-2 text-left text-[11px] sm:text-xs">
               <Key k="◀ / ▶" t="Move Left / Right" />
-              <Key k="UP / DIVE" t="Surface / Dive" />
-              <Key k="USE / ACTION" t="Interact / Swim" />
+              <Key k="⚡ USE (E)" t="Pick Up / Call Help" />
+              <Key k="★ ACTION" t="Jump / Swim / Float" />
             </div>
 
             <div className="mt-4 flex justify-center gap-3">
@@ -373,7 +373,7 @@ function Overlay({ children }: { children: ReactNode }) {
 }
 
 /* ---------------- Arcade Controls (Pointer + Keyboard Event Mapped) ---------------- */
-function ArcadeButtons({ docked }: { docked?: boolean }) {
+function ArcadeButtons({ mode, docked }: { mode: Mode; docked?: boolean }) {
   const bindKey = (key: string, code: string) => {
     const down = (e: RPointerEvent<HTMLButtonElement>) => {
       e.preventDefault();
@@ -425,26 +425,30 @@ function ArcadeButtons({ docked }: { docked?: boolean }) {
           </button>
         </div>
 
-        {/* Right: Up + Dive + Use + Action */}
+        {/* Right: (UP/DOWN in Self-Rescue only) + USE + ACTION */}
         <div className="flex items-center gap-1.5">
-          <button
-            {...bindKey('ArrowUp', 'ArrowUp')}
-            style={baseStyle}
-            className="cel flex h-13 w-12 flex-col items-center justify-center rounded-2xl bg-cyan-300 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
-            aria-label="Swim Up / Surface"
-          >
-            <span className="text-sm leading-none">▲</span>
-            <span>UP</span>
-          </button>
-          <button
-            {...bindKey('ArrowDown', 'ArrowDown')}
-            style={baseStyle}
-            className="cel flex h-13 w-12 flex-col items-center justify-center rounded-2xl bg-orange-400 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
-            aria-label="Dive / Down"
-          >
-            <span className="text-sm leading-none">▼</span>
-            <span>DIVE</span>
-          </button>
+          {mode === 'self' && (
+            <>
+              <button
+                {...bindKey('ArrowUp', 'ArrowUp')}
+                style={baseStyle}
+                className="cel flex h-13 w-12 flex-col items-center justify-center rounded-2xl bg-cyan-300 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+                aria-label="Swim Up"
+              >
+                <span className="text-sm leading-none">▲</span>
+                <span>UP</span>
+              </button>
+              <button
+                {...bindKey('ArrowDown', 'ArrowDown')}
+                style={baseStyle}
+                className="cel flex h-13 w-12 flex-col items-center justify-center rounded-2xl bg-orange-300 text-[9px] font-black uppercase text-[#0b2545] active:translate-y-[3px]"
+                aria-label="Swim Down"
+              >
+                <span className="text-sm leading-none">▼</span>
+                <span>DOWN</span>
+              </button>
+            </>
+          )}
           <button
             {...bindKey('e', 'KeyE')}
             style={baseStyle}
@@ -508,7 +512,7 @@ function ArcadeButtons({ docked }: { docked?: boolean }) {
         </button>
       </div>
 
-      {/* Bottom-Right: UP, DIVE, USE, ACTION */}
+      {/* Bottom-Right: (UP/DOWN in Self-Rescue only), USE, ACTION */}
       <div
         className="pointer-events-auto absolute flex items-end"
         style={{
@@ -517,34 +521,38 @@ function ArcadeButtons({ docked }: { docked?: boolean }) {
           gap: 'clamp(5px, 1cqw, 12px)',
         }}
       >
-        <button
-          {...bindKey('ArrowUp', 'ArrowUp')}
-          style={{
-            ...baseStyle,
-            width: 'clamp(42px, 6cqw, 66px)',
-            height: 'clamp(42px, 6cqw, 66px)',
-            fontSize: 'clamp(8px, 1cqw, 11px)',
-          }}
-          className="cel flex flex-col items-center justify-center rounded-2xl bg-cyan-300/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
-          aria-label="Swim Up / Surface"
-        >
-          <span style={{ fontSize: 'clamp(12px, 1.5cqw, 17px)' }} className="leading-none">▲</span>
-          <span>UP</span>
-        </button>
-        <button
-          {...bindKey('ArrowDown', 'ArrowDown')}
-          style={{
-            ...baseStyle,
-            width: 'clamp(42px, 6cqw, 66px)',
-            height: 'clamp(42px, 6cqw, 66px)',
-            fontSize: 'clamp(8px, 1cqw, 11px)',
-          }}
-          className="cel flex flex-col items-center justify-center rounded-2xl bg-orange-400/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
-          aria-label="Dive / Down"
-        >
-          <span style={{ fontSize: 'clamp(12px, 1.5cqw, 17px)' }} className="leading-none">▼</span>
-          <span>DIVE</span>
-        </button>
+        {mode === 'self' && (
+          <>
+            <button
+              {...bindKey('ArrowUp', 'ArrowUp')}
+              style={{
+                ...baseStyle,
+                width: 'clamp(42px, 6cqw, 66px)',
+                height: 'clamp(42px, 6cqw, 66px)',
+                fontSize: 'clamp(8px, 1cqw, 11px)',
+              }}
+              className="cel flex flex-col items-center justify-center rounded-2xl bg-cyan-300/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+              aria-label="Swim Up"
+            >
+              <span style={{ fontSize: 'clamp(12px, 1.5cqw, 17px)' }} className="leading-none">▲</span>
+              <span>UP</span>
+            </button>
+            <button
+              {...bindKey('ArrowDown', 'ArrowDown')}
+              style={{
+                ...baseStyle,
+                width: 'clamp(42px, 6cqw, 66px)',
+                height: 'clamp(42px, 6cqw, 66px)',
+                fontSize: 'clamp(8px, 1cqw, 11px)',
+              }}
+              className="cel flex flex-col items-center justify-center rounded-2xl bg-orange-300/95 font-black uppercase text-[#0b2545] active:translate-y-[3px] cursor-pointer"
+              aria-label="Swim Down"
+            >
+              <span style={{ fontSize: 'clamp(12px, 1.5cqw, 17px)' }} className="leading-none">▼</span>
+              <span>DOWN</span>
+            </button>
+          </>
+        )}
         <button
           {...bindKey('e', 'KeyE')}
           style={{
