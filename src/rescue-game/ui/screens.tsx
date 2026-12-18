@@ -3,6 +3,7 @@ import { Btn, FigurePreview, Waves } from './common';
 import { ACHIEVEMENTS, CHARS, LEVELS, MODE_INFO } from '../game/data';
 import type { LevelResult, Mode } from '../game/types';
 import { isUnlocked, keyOf, nextAfter, nextToPlay, rankOf, type Save } from '../store';
+import { useAdmin } from '../../context/AdminContext';
 
 function Shell({ children, title, onBack, right }: { children: ReactNode; title: string; onBack: () => void; right?: ReactNode }) {
   return (
@@ -114,6 +115,7 @@ export function LevelSelect({
   onBack: () => void;
   onMode: (m: Mode) => void;
 }) {
+  const { isAdmin } = useAdmin();
   const done = [1, 2, 3, 4, 5].filter((l) => save.done[keyOf(mode, l)]).length;
   return (
     <Shell title={MODE_INFO[mode].name} onBack={onBack} right={<XpChip xp={save.xp} />}>
@@ -123,6 +125,11 @@ export function LevelSelect({
             {MODE_INFO[m].icon} {MODE_INFO[m].name}
           </Btn>
         ))}
+        {isAdmin && (
+          <span className="cel rounded-full bg-emerald-300 px-3 py-1 text-xs font-black uppercase text-[#0b2545]">
+            👑 Admin: All Levels Unlocked
+          </span>
+        )}
       </div>
       <div className="cel mb-5 rounded-2xl bg-white/90 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-black uppercase">
@@ -135,25 +142,34 @@ export function LevelSelect({
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {LEVELS[mode].map((lv) => {
-          const unlocked = isUnlocked(save, mode, lv.n);
+          const unlocked = isAdmin || isUnlocked(save, mode, lv.n);
           const best = save.done[keyOf(mode, lv.n)];
           return (
             <button
               key={lv.n}
               disabled={!unlocked}
               onClick={() => onStart(mode, lv.n)}
-              className={`cel group relative flex flex-col gap-1 rounded-3xl p-4 text-left transition enabled:hover:-translate-y-1 disabled:opacity-60 ${best ? 'bg-[#e8fbe9]' : 'bg-white'}`}
+              className={`cel group relative flex flex-col justify-between gap-1 rounded-3xl p-4 text-left transition enabled:hover:-translate-y-1 disabled:opacity-60 cursor-pointer ${best ? 'bg-[#e8fbe9]' : 'bg-white'}`}
             >
-              <div className="flex items-center gap-3">
-                <span className="cel flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ffd23f] text-2xl">{unlocked ? lv.icon : '🔒'}</span>
-                <div>
-                  <div className="text-xs font-black uppercase tracking-widest text-[#1e88e5]">Level {lv.n}</div>
-                  <div className="text-lg font-black uppercase leading-tight">{lv.title}</div>
+              <div>
+                <div className="flex items-center gap-3">
+                  <span className="cel flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ffd23f] text-2xl">{unlocked ? lv.icon : '🔒'}</span>
+                  <div>
+                    <div className="text-xs font-black uppercase tracking-widest text-[#1e88e5]">Level {lv.n}</div>
+                    <div className="text-lg font-black uppercase leading-tight">{lv.title}</div>
+                  </div>
                 </div>
+                <p className="mt-2 text-sm font-semibold opacity-80">{lv.blurb}</p>
               </div>
-              <p className="mt-1 text-sm font-semibold opacity-80">{lv.blurb}</p>
-              <div className="mt-2 text-xs font-black uppercase">
-                {!unlocked ? 'Locked — finish the previous level' : best ? `✔ Completed · best ${best} XP · tap to replay` : '▶ Ready to play'}
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#0b2545]/10 pt-2.5 text-xs font-black uppercase">
+                <span className={best ? 'text-emerald-700' : unlocked ? 'text-[#1e88e5]' : 'text-slate-500'}>
+                  {!unlocked ? 'Locked — finish previous' : best ? `✔ Best ${best} XP` : 'Ready'}
+                </span>
+                {unlocked && (
+                  <span className="cel rounded-xl bg-[#ffd23f] px-3 py-1 text-[11px] font-black text-[#0b2545] group-hover:bg-amber-300">
+                    👁️ Open &amp; Play →
+                  </span>
+                )}
               </div>
             </button>
           );

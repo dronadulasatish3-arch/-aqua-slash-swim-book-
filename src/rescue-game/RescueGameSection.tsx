@@ -7,6 +7,18 @@ import { sfx } from './game/audio';
 
 type Screen = 'menu' | 'chars' | 'levels' | 'ach' | 'game' | 'complete';
 
+function exitRescueFullscreen() {
+  try {
+    const ori = screen.orientation as { unlock?: () => void } | undefined;
+    ori?.unlock?.();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function RescueGameSection() {
   const [save, setSave] = useState<Save>(() => loadSave());
   const [screen, setScreen] = useState<Screen>('menu');
@@ -26,6 +38,14 @@ export default function RescueGameSection() {
   useEffect(() => {
     sfx.setEnabled(save.sound);
   }, [save.sound]);
+
+  useEffect(() => {
+    if (screen !== 'game' && screen !== 'complete') {
+      exitRescueFullscreen();
+    }
+  }, [screen]);
+
+  useEffect(() => () => exitRescueFullscreen(), []);
 
   const start = (m: Mode, l: number) => {
     setMode(m);

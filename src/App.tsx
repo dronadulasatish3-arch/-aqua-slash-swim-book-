@@ -28,7 +28,7 @@ import { SwimVideoDashboard } from "./components/SwimVideoDashboard";
 // Dashboard 3: Swim Learning Resources & Technique Demonstrations
 import { SwimLearningResources } from "./components/SwimLearningResources";
 import WorkshopSection from "./workshop/WorkshopSection";
-import AquaGamesSection from "./aqua-games/AquaGamesSection";
+import GlassGameSection from "./glass-game/GlassGameSection";
 import { AquaCoachBot } from "./components/AquaCoachBot";
 import { StudentPopupBanner } from "./components/StudentPopupBanner";
 import { useIdentity } from "./lib/identity";
@@ -702,8 +702,8 @@ function MainComicStoryApp() {
       {/* 4. WORKSHOP (3D Interactive Water-Safety Series) */}
       {mainTab === "workshop" && <WorkshopSection />}
 
-      {/* 5. AQUA GAMES (Six Water Worlds + Rescue & Self-Rescue Simulator) */}
-      {mainTab === "rescue" && <AquaGamesSection onOpenSwimStage={navigateMainTab} />}
+      {/* 5. AQUA GAMES — GLASS WORLD (18-Drop Swimming Adventure + Rescue Simulator) */}
+      {mainTab === "rescue" && <GlassGameSection />}
 
       {/* Aqua AI Bot on Home, Library, Resources, Workshop & Aqua Games (Swim Book renders its own) */}
       {mainTab !== "book" && (

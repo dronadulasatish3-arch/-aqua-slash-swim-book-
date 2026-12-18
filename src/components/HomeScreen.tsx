@@ -618,35 +618,53 @@ export function HomeScreen({
         {/* ═══════════════════════════════════════════════════════
             2. OFFICIAL AQUA SLASH FEE PLANS (Hidden until "Open to See" · Editable)
             ═══════════════════════════════════════════════════════ */}
-        <section className="rounded-2xl sm:rounded-[28px] bg-white p-4 sm:p-7 shadow-xl ring-1 ring-sky-100 space-y-4 sm:space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center justify-between gap-3 w-full sm:w-auto">
-              <div className="text-left min-w-0">
-                <span className="inline-block rounded-full bg-[#06214a] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-cyan-300">
-                  Aqua Slash
+        <section className="relative overflow-hidden rounded-3xl sm:rounded-[32px] bg-gradient-to-br from-[#041938] via-[#072f66] to-[#0b4d99] p-5 sm:p-8 shadow-2xl shadow-sky-950/30 border border-cyan-400/25 space-y-5">
+          {/* Subtle aquatic glow accents */}
+          <div className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-cyan-400/15 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-sky-300/10 blur-3xl" />
+
+          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="text-left min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400/15 border border-cyan-300/30 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
+                  🌊 Aqua Slash
                 </span>
-                <h2 className="mt-1 font-modern text-lg sm:text-3xl font-black tracking-tight uppercase text-[#06214a] leading-tight">
-                  {feePlans.sectionTitle}
-                </h2>
-                <p className="text-[11px] sm:text-xs font-bold text-slate-500">{feePlans.sectionSubtitle}</p>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200">
+                  ✨ 30% Off Advance
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowFeePlans((v) => !v)}
-                className="sm:hidden shrink-0 rounded-xl bg-gradient-to-r from-[#06214a] to-[#0b4a8f] px-3.5 py-2.5 text-[11px] font-black text-cyan-200 shadow-sm cursor-pointer transition flex items-center gap-1"
-              >
-                {showFeePlans ? '▲ Hide' : '👁️ Open to See'}
-              </button>
+              <h2 className="font-modern text-2xl sm:text-3xl font-black tracking-tight uppercase text-white leading-tight">
+                {feePlans.sectionTitle}
+              </h2>
+              <p className="text-xs sm:text-sm font-semibold text-sky-100/80">
+                {feePlans.sectionSubtitle}
+              </p>
+
+              {/* Quick Plan Highlights */}
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100">
+                  🏊 Group
+                </span>
+                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100">
+                  👥 Semi-Private
+                </span>
+                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100">
+                  🎯 1-on-1 Private
+                </span>
+                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">
+                  📅 1 &amp; 2 Month Packages
+                </span>
+              </div>
             </div>
 
-            <div className="hidden sm:flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowFeePlans((v) => !v)}
-                className="rounded-xl bg-gradient-to-r from-[#06214a] to-[#0b4a8f] hover:from-[#0b3b75] hover:to-[#0d5db5] px-4 py-2.5 text-xs font-black text-cyan-200 shadow-sm cursor-pointer transition flex items-center gap-1.5"
+                className="w-full sm:w-auto rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wide text-[#041938] shadow-lg shadow-cyan-500/25 cursor-pointer transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
               >
-                {showFeePlans ? '▲ Hide Fee Plans' : '👁️ Open to See'}
+                {showFeePlans ? '▲ Hide Fee Plans' : '👁️ Open to See Plans'}
               </button>
 
               {isAdmin && (
@@ -656,25 +674,12 @@ export function HomeScreen({
                     setFeeDraft(feePlans);
                     setEditingPlans((v) => !v);
                   }}
-                  className="rounded-xl bg-[#06214a] hover:bg-sky-800 px-3.5 py-2.5 text-xs font-black text-white cursor-pointer transition"
+                  className="w-full sm:w-auto rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 px-4 py-3 text-xs font-black text-white cursor-pointer transition"
                 >
-                  {editingPlans ? '✕ Cancel Edit' : '✏️ Edit Fee Plans & Lines'}
+                  {editingPlans ? '✕ Cancel Edit' : '✏️ Edit Fee Plans'}
                 </button>
               )}
             </div>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFeeDraft(feePlans);
-                  setEditingPlans((v) => !v);
-                }}
-                className="sm:hidden w-full rounded-xl bg-[#06214a] hover:bg-sky-800 px-3.5 py-2 text-xs font-black text-white cursor-pointer transition"
-              >
-                {editingPlans ? '✕ Cancel Edit' : '✏️ Edit Fee Plans & Lines'}
-              </button>
-            )}
           </div>
 
           {isAdmin && editingPlans ? (

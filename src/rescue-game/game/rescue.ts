@@ -288,11 +288,13 @@ export class Rescue2 extends DeckScene {
   finalT = 0;
   holding = false;
   wobble = false;
+  crouchLock = false;
 
   protected setup(step: number, restore: boolean) {
     this.swimX = 880;
     this.canCrouch = step >= 1;
     this.showSafe = step >= 1;
+    this.crouchLock = false;
     this.items = [
       this.mkItem('pole', 395, 'Rescue pole', true),
       this.mkItem('pullbuoy', 440, 'Pull buoy (swim training)', false),
@@ -318,7 +320,9 @@ export class Rescue2 extends DeckScene {
 
   protected overridePose(): Pose | null {
     const p = this.p;
-    if (this.step === 3 && this.holding && p.crouch) return poseCrouch(1, -0.18);
+    const low = p.crouch || this.crouchLock;
+    if (this.step === 3 && this.holding && low) return poseCrouch(1, -0.18);
+    if (this.step >= 2 && low) return poseCrouch(1, 0.3);
     if (this.step >= 2 && this.wobble) {
       const q = poseCarry(this.t, 1, false);
       q.bend = Math.sin(this.t * 14) * 0.18;
@@ -331,21 +335,27 @@ export class Rescue2 extends DeckScene {
     const p = this.p;
     this.holding = s.interactHeld || s.jumpHeld;
     this.wobble = false;
+    if (!this.inSafe || s.upPressed || s.ay < -0.4) this.crouchLock = false;
+    else if (this.step >= 2 && (s.downPressed || s.ay > 0.5)) this.crouchLock = true;
+    const low = p.crouch || this.crouchLock;
+
     if (this.step === 1 && this.inSafe) this.advance();
     if (this.step >= 2 && this.step < 4 && this.inSafe) p.face = 1;
     if (this.step === 2) {
       if (!this.inSafe) {
         if (!this.tipOverride) this.say('Go back to the SAFE POSITION before reaching.');
-      } else if (this.holding && p.crouch) {
-        this.ext = clamp(this.ext + dt * 0.4, 0, 1);
-      } else if (this.holding && !p.crouch) {
+      } else if (this.holding && low) {
+        this.ext = clamp(this.ext + dt * 0.45, 0, 1);
+      } else if (this.holding && !low) {
         this.wobble = true;
         this.ext = clamp(this.ext - dt * 0.4, 0, 1);
-        if (this.tipOverride !== 'Wobbly! Get low first — hold S / ↓ — then reach.') this.say('Wobbly! Get low first — hold S / ↓ — then reach.');
-      } else this.ext = clamp(this.ext - dt * 0.5, 0, 1);
+        if (this.tipOverride !== 'Wobbly! Tap ▼ DOWN first to get low, then hold USE / ACTION.') {
+          this.say('Wobbly! Tap ▼ DOWN first to get low, then hold USE / ACTION.');
+        }
+      } else this.ext = clamp(this.ext - dt * 0.35, 0, 1);
       this.poleExt = this.ext;
       const h = this.poleHand();
-      const tipX = h.x + (40 + this.ext * 190);
+      const tipX = h.x + (40 + this.ext * 215);
       if (this.ext > 0.05 && tipX >= this.swimmer.x - 14) {
         this.swimmer.state = 'hold';
         this.g.sfx('ding');
@@ -355,17 +365,17 @@ export class Rescue2 extends DeckScene {
     } else if (this.step === 3) {
       const h = this.poleHand();
       if (this.pull < 1) {
-        if (this.holding && p.crouch) this.pull = clamp(this.pull + dt / 3.4, 0, 1);
-        else if (this.holding && !p.crouch) this.say('Stay LOW (hold S / ↓) while you pull — it keeps you stable.');
+        if (this.holding && low) this.pull = clamp(this.pull + dt / 3.2, 0, 1);
+        else if (this.holding && !low) this.say('Tap ▼ DOWN to stay low while you pull — it keeps you stable.');
         this.swimmer.x = lerp(880, PL + 24, ease(this.pull));
-        this.poleExt = clamp((this.swimmer.x - 4 - h.x - 40) / 190, 0, 1);
+        this.poleExt = clamp((this.swimmer.x - 4 - h.x - 40) / 215, 0, 1);
         if (this.pull >= 1) {
           this.swimmer.state = 'wall';
           this.g.sfx('ding');
         }
       } else {
         this.finalT += dt;
-        this.poleExt = clamp((this.swimmer.x - 4 - h.x - 40) / 190, 0, 1);
+        this.poleExt = clamp((this.swimmer.x - 4 - h.x - 40) / 215, 0, 1);
         if (this.finalT > 0.8 && this.finalT < 0.9) this.sayAt(GUARD_X, 'Lifeguard', 'Well done! The swimmer is safe at the wall. I will help them out.', 4);
         if (this.finalT > 3.4) this.advance();
       }

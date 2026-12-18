@@ -17,6 +17,7 @@ export class Game {
   input = new Input();
   scene: Scene;
   paused = false;
+  demo = false;
   xp = 0;
   flags: Record<string, boolean> = {};
   toasts: Toast[] = [];
@@ -35,9 +36,10 @@ export class Game {
     public level: number,
     public look: Look,
     public h: GameHandlers,
+    sceneFactory?: (g: Game) => Scene,
   ) {
     this.ctx = canvas.getContext('2d')!;
-    this.scene = makeScene(mode, level, this);
+    this.scene = sceneFactory ? sceneFactory(this) : makeScene(mode, level, this);
     this.resize(canvas.clientWidth || W);
     this.scene.init();
     this.raf = requestAnimationFrame(this.tick);
@@ -125,7 +127,21 @@ export class Game {
     if (this.destroyed) return;
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
-    const s = this.input.poll();
+    const raw = this.input.poll();
+    const s = this.demo
+      ? {
+          ax: Math.sin(this.scene.t * 1.4) > 0.2 ? 0.85 : 0,
+          ay: 0.75,
+          jumpHeld: true,
+          interactHeld: true,
+          jumpPressed: Math.floor(this.scene.t * 2) !== Math.floor((this.scene.t - dt) * 2),
+          interactPressed: Math.floor(this.scene.t * 1.5) !== Math.floor((this.scene.t - dt) * 1.5),
+          upPressed: false,
+          downPressed: false,
+          leftPressed: false,
+          rightPressed: false,
+        }
+      : raw;
     if (!this.paused && !this.ended) {
       this.scene.t += dt;
       this.scene.update(dt, s);

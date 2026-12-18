@@ -3,6 +3,7 @@ import { Game } from '../game/game';
 import { sfx } from '../game/audio';
 import { CHARS, LEVELS, MODE_INFO } from '../game/data';
 import type { HudInfo, LevelResult, Mode } from '../game/types';
+import type { Scene } from '../game/scene';
 import { Btn } from './common';
 
 interface Props {
@@ -15,6 +16,8 @@ interface Props {
   onTouch: (v: boolean) => void;
   onComplete: (r: LevelResult) => void;
   onQuit: () => void;
+  sceneFactory?: (g: Game) => Scene;
+  customMeta?: { title: string; blurb: string; subtitle?: string; showUpDown?: boolean };
 }
 
 const cq = (min: number, v: number, max: number) => `clamp(${min}px, ${v}cqw, ${max}px)`;
@@ -60,7 +63,19 @@ function unlockHorizontal() {
   }
 }
 
-export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouch, onComplete, onQuit }: Props) {
+export function GameScreen({
+  mode,
+  level,
+  charIdx,
+  sound,
+  touch,
+  onSound,
+  onTouch,
+  onComplete,
+  onQuit,
+  sceneFactory,
+  customMeta,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game | null>(null);
   const [hud, setHud] = useState<HudInfo | null>(null);
@@ -68,17 +83,28 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
   const [paused, setPaused] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [tipOpen, setTipOpen] = useState(false);
+  const [demoOn, setDemoOn] = useState(false);
   const [showButtons, setShowButtons] = useState<boolean>(() => touch || isTouchScreen());
   const introRef = useRef(true);
   const completeRef = useRef(onComplete);
   completeRef.current = onComplete;
 
+  const factoryRef = useRef(sceneFactory);
+  factoryRef.current = sceneFactory;
+
   useEffect(() => {
     const canvas = canvasRef.current!;
-    const game = new Game(canvas, mode, level, CHARS[charIdx], {
-      onHud: (h) => setHud(h),
-      onComplete: (r) => completeRef.current(r),
-    });
+    const game = new Game(
+      canvas,
+      mode,
+      level,
+      CHARS[charIdx],
+      {
+        onHud: (h) => setHud(h),
+        onComplete: (r) => completeRef.current(r),
+      },
+      factoryRef.current,
+    );
     gameRef.current = game;
     (window as unknown as { __aquaGame?: Game }).__aquaGame = game;
     game.setPaused(introRef.current);
@@ -115,6 +141,12 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pause]);
 
+  const toggleDemo = () => {
+    const next = !demoOn;
+    setDemoOn(next);
+    if (gameRef.current) gameRef.current.demo = next;
+  };
+
   const toggleButtons = () => {
     const next = !showButtons;
     setShowButtons(next);
@@ -147,7 +179,8 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
     pause(false);
   };
 
-  const meta = LEVELS[mode][level - 1];
+  const meta = customMeta ?? LEVELS[mode][level - 1];
+  const showUpDown = customMeta?.showUpDown ?? true;
   const pct = hud ? Math.round(hud.progress * 100) : 0;
 
   return (
@@ -193,6 +226,17 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
               >
                 🎮 Buttons {showButtons ? 'ON' : 'OFF'}
               </button>
+              {customMeta && (
+                <button
+                  onClick={toggleDemo}
+                  className={`cel rounded-full px-2.5 py-1 text-[10px] font-black uppercase text-[#0b2545] ${
+                    demoOn ? 'bg-emerald-300' : 'bg-white'
+                  }`}
+                  style={{ touchAction: 'manipulation', userSelect: 'none' }}
+                >
+                  {demoOn ? '⏸ Stop Demo' : '🎬 Demo'}
+                </button>
+              )}
             </div>
             <div className="flex items-center gap-1.5">
               <button onClick={() => onSound(!sound)} className="cel grid h-8 w-8 place-items-center rounded-full bg-white text-xs font-black">{sound ? '🔊' : '🔇'}</button>
@@ -253,6 +297,18 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
                 <div className="font-black text-[#0b2545]" style={{ fontSize: cq(9, 1.3, 15) }}>⭐ {hud.xp} XP</div>
               </div>
               <div className="pointer-events-auto flex items-center gap-[0.6cqw]">
+                {customMeta && (
+                  <button
+                    onClick={toggleDemo}
+                    className={`cel rounded-full px-[1.1cqw] py-[0.45cqw] font-black uppercase text-[#0b2545] cursor-pointer transition ${
+                      demoOn ? 'bg-emerald-300' : 'bg-white/95'
+                    }`}
+                    style={{ fontSize: cq(9, 1.1, 13), touchAction: 'manipulation', userSelect: 'none' }}
+                    title="Watch automated demonstration of this Drop"
+                  >
+                    {demoOn ? '⏸ DEMO ON' : '🎬 WATCH DEMO'}
+                  </button>
+                )}
                 <button
                   onClick={toggleButtons}
                   className={`cel rounded-full px-[1.1cqw] py-[0.45cqw] font-black uppercase text-[#0b2545] cursor-pointer transition ${
@@ -296,7 +352,7 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
         {/* Desktop / Landscape Arcade Buttons Overlay */}
         {showButtons && !intro && !paused && (
           <div className="hidden sm:block">
-            <ArcadeButtons mode={mode} />
+            <ArcadeButtons showUpDown={showUpDown} />
           </div>
         )}
       </div>
@@ -304,7 +360,7 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
       {/* Mobile Portrait Bottom Arcade Buttons */}
       {showButtons && !intro && !paused && (
         <div className="w-full px-3 pb-2 pt-1 sm:hidden shrink-0">
-          <ArcadeButtons mode={mode} docked />
+          <ArcadeButtons showUpDown={showUpDown} docked />
         </div>
       )}
 
@@ -313,7 +369,7 @@ export function GameScreen({ mode, level, charIdx, sound, touch, onSound, onTouc
         <Overlay>
           <div className="text-center">
             <div className="font-black uppercase tracking-widest text-[#1e88e5] text-xs sm:text-sm">
-              {MODE_INFO[mode].name} · Level {level}
+              {customMeta?.subtitle ?? `${MODE_INFO[mode].name} · Level ${level}`}
             </div>
             <h2 className="font-black uppercase text-[#0b2545] text-2xl sm:text-4xl mt-1">{meta.title}</h2>
             <p className="mx-auto mt-1.5 max-w-md font-bold text-[#0b2545]/80 text-xs sm:text-sm">{meta.blurb}</p>
@@ -389,7 +445,7 @@ function Overlay({ children }: { children: ReactNode }) {
 }
 
 /* ---------------- Arcade Controls (Pointer + Keyboard Event Mapped) ---------------- */
-function ArcadeButtons({ mode, docked }: { mode: Mode; docked?: boolean }) {
+function ArcadeButtons({ showUpDown, docked }: { showUpDown: boolean; docked?: boolean }) {
   const bindKey = (key: string, code: string) => {
     const down = (e: RPointerEvent<HTMLButtonElement>) => {
       e.preventDefault();
@@ -441,9 +497,9 @@ function ArcadeButtons({ mode, docked }: { mode: Mode; docked?: boolean }) {
           </button>
         </div>
 
-        {/* Right: (UP/DOWN in Self-Rescue only) + USE + ACTION */}
+        {/* Right: (UP/DOWN in Self-Rescue / Glass) + USE + ACTION */}
         <div className="flex items-center gap-1.5">
-          {mode === 'self' && (
+          {showUpDown && (
             <>
               <button
                 {...bindKey('ArrowUp', 'ArrowUp')}
@@ -528,7 +584,7 @@ function ArcadeButtons({ mode, docked }: { mode: Mode; docked?: boolean }) {
         </button>
       </div>
 
-      {/* Bottom-Right: (UP/DOWN in Self-Rescue only), USE, ACTION */}
+      {/* Bottom-Right: (UP/DOWN in Self-Rescue / Glass), USE, ACTION */}
       <div
         className="pointer-events-auto absolute flex items-end"
         style={{
@@ -537,7 +593,7 @@ function ArcadeButtons({ mode, docked }: { mode: Mode; docked?: boolean }) {
           gap: 'clamp(5px, 1cqw, 12px)',
         }}
       >
-        {mode === 'self' && (
+        {showUpDown && (
           <>
             <button
               {...bindKey('ArrowUp', 'ArrowUp')}

@@ -243,7 +243,7 @@ export function GlassSection({ student, onGoPool }: { student: Student; onGoPool
           <div className="rounded-[28px] bg-white p-4 shadow-lg ring-1 ring-sky-100 sm:p-5">
             <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-sky-50 p-1.5" role="tablist" aria-label="Glass levels">
               {GLASS_LEVELS.map((l) => {
-                const unlocked = glassLevelUnlocked(state, l.id);
+                const unlocked = isAdmin || glassLevelUnlocked(state, l.id);
                 return (
                   <button
                     key={l.id}

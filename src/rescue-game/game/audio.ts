@@ -79,7 +79,19 @@ class Sfx {
         this.tone(180, 0.25, 'sawtooth', 0.09, 120);
         break;
       case 'splash':
-        this.noise(0.5, 0.18, 1800);
+        this.tone(145, 0.14, 'sine', 0.14, 60);
+        this.noise(0.45, 0.22, 2400);
+        this.noise(0.3, 0.12, 3600, 0.1);
+        this.tone(420, 0.08, 'sine', 0.06, 780, 0.15);
+        this.tone(560, 0.07, 'sine', 0.05, 920, 0.23);
+        break;
+      case 'bubble':
+        this.tone(240 + Math.random() * 90, 0.07, 'sine', 0.08, 560);
+        this.tone(320 + Math.random() * 90, 0.06, 'sine', 0.06, 680, 0.07);
+        break;
+      case 'water':
+        this.noise(0.24, 0.14, 1500);
+        this.tone(340, 0.09, 'sine', 0.06, 520, 0.04);
         break;
       case 'throw':
         this.noise(0.35, 0.1, 2600);

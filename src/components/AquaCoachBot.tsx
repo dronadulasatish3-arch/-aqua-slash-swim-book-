@@ -172,18 +172,18 @@ const COACHING_TOPICS: CoachingTopic[] = [
     stage: { label: 'Practice in Pond Level 3 →', section: 'pond' },
   },
   {
-    title: 'Aqua Games & Controls Guide (6 Water Worlds + Rescue)',
-    keywords: ['game', 'games', 'aqua', 'button', 'buttons', 'control', 'controls', 'use', 'action', 'rescue', '112', 'keypad', 'lake', 'river', 'ocean', 'rip', 'current', 'field', 'world', 'worlds', 'explore'],
+    title: 'Glass World Game & Controls Guide (18 Drops + Rescue)',
+    keywords: ['game', 'games', 'aqua', 'button', 'buttons', 'control', 'controls', 'use', 'action', 'rescue', '112', 'keypad', 'glass', 'drop', 'drops', 'chapter', 'world'],
     summary:
-      'Aqua Games lets you explore 6 interactive Water Worlds (01 Glass, 02 Pool, 03 Pond, 04 Lake, 05 River, 06 Ocean) + the 10-Level Rescue & Self-Rescue Simulator.',
+      'Glass World is a 3-chapter, 18-Drop playable swimming adventure inside Aqua Games (plus the 10-Level Rescue & Self-Rescue Simulator).',
     steps: [
       '• Move Left / Right: Tap ◀ / ▶ buttons (or press A / D / Arrow keys on keyboard).',
-      '• ⚡ USE (Key E): Inspect glowing hotspots, ring the alarm, pick up the rescue pole, or dial 112 (tap keypad numbers or type 1-1-2).',
-      '• ★ ACTION (Space): Blow bubbles/float in Glass, swim & glide in Pool, scan murky Pond water, toggle Lake wind, drop River drift leaf, or toggle Ocean rip-current view.',
-      '• ▲ UP / ▼ DOWN (Self-Rescue): Move up/down in water; 🎮 BUTTONS toggles on-screen controls anytime.',
+      '• ▲ UP / ▼ DOWN: Climb ladder, submerge for bubbles/eyes-open, or resurface calmly.',
+      '• ⚡ USE (Key E): Hold rail, sit on step, hold wall, spot underwater toys, or dial 112.',
+      '• ★ ACTION (Space): Take calm breaths, kick feet, blow bubbles, back float, or jump feet-first on Coach signal.',
     ],
-    mistakes: 'Never jump into unfamiliar Pond, Lake, River, or Ocean water — reward safe observation, calling help, and dry-deck Reach or Throw.',
-    cues: ['Explore → Experience → Challenge', '◀ ▶ Move · ⚡ USE · ★ ACTION', 'Reach or Throw, Never Go In'],
+    mistakes: 'Never run on the deck, jump before Coach says Ready/Jump, or enter water to rescue someone.',
+    cues: ['First Splash (1–6) · Bubble Maker (7–12) · Fearless Jumper (13–18)', '◀ ▶ Move · ⚡ USE · ★ ACTION'],
     stage: { label: 'Practice in Glass Stage →', section: 'glass' },
   },
 ];
