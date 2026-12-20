@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import aquaSlashLogo from '../assets/aqua-slash-logo.png';
+import onePiecePoolBg from '../assets/onepiece-pool-bg.jpg';
+import shipCrewImg from '../assets/ship-crew.jpg';
+import shipNavigatorImg from '../assets/ship-navigator.jpg';
+import shipCaptainImg from '../assets/ship-captain.jpg';
 import type { MainTab } from '../App';
 import { CONFIG } from '../config';
 import { useAdmin } from '../context/AdminContext';
@@ -77,7 +81,7 @@ const DEFAULT_BANNER: HomeBannerConfig = {
 };
 
 const DEFAULT_FEE_PLANS: FeePlansConfig = {
-  sectionTitle: '💦 Fee Plans',
+  sectionTitle: 'Fee Plans',
   sectionSubtitle: 'All fees are per student · Monthly and 2-month packages',
   planATitle: 'Plan A – Group',
   planABatchNote: 'Batch Size: Minimum 4 students | Maximum 6 students',
@@ -88,9 +92,8 @@ const DEFAULT_FEE_PLANS: FeePlansConfig = {
     { pkg: '24 CLASSES', duration: '2 MONTHS', fee: '₹5,888' },
   ],
   planBTitle: 'Plan B – Semi-Private',
-  planBSlotNote: 'Maximum 3 students per coaching slot',
+  planBSlotNote: '2 or 3 students per coaching slot',
   planBRows: [
-    { students: '1 STUDENT', fee8: '₹5,333', fee16: '₹9,999', fee12: '₹6,888', fee24: '₹11,666' },
     { students: '2 STUDENTS', fee8: '₹4,444', fee16: '₹7,555', fee12: '₹5,555', fee24: '₹9,444' },
     { students: '3 STUDENTS', fee8: '₹3,999', fee16: '₹6,777', fee12: '₹5,222', fee24: '₹8,888' },
   ],
@@ -103,10 +106,12 @@ const DEFAULT_FEE_PLANS: FeePlansConfig = {
     { pkg: '24 CLASSES', duration: '2 MONTHS', regularTotal: '₹20,400', discount: '₹6,120', advanceTotal: '₹14,280' },
   ],
   importantNotes: [
-    'All fees are Aqua Slash coaching fees only.',
-    'Pool / community / facility charges are separate and not included.',
-    'Compensation classes are provided only when an eligible normal class is missed.',
-    'Attendance reward classes are earned based on attendance percentage.',
+    'All fees are Aqua Slash coaching fees only — pool / community / facility entry charges are separate and not included.',
+    'Coaching fees are non-refundable and non-transferable once classes begin.',
+    'Monthly (1-month) and 2-month packages must be completed within their package validity period.',
+    'Advance payment is required to confirm your slot (30% advance discount applies to Plan C Private 1-on-1).',
+    'Compensation classes (8 Classes = 1 · 12 / 16 / 24 Classes = 2) are provided only when an eligible normal class is missed with prior notice.',
+    'Attendance reward (8 Classes = +1 · 12 / 16 / 24 Classes = +2) is earned per package cycle.',
   ],
   monthlyPackageTitle: '📅 Monthly and 2-Month Packages',
   monthlyPackageNote: 'Schedules and additional classes are subject to coach, pool, and operational availability.',
@@ -117,9 +122,17 @@ function loadLocalHomeConfig(): FullHomeConfig {
     const raw = localStorage.getItem(HOME_CONFIG_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<FullHomeConfig>;
+      const mergedFeePlans = { ...DEFAULT_FEE_PLANS, ...(parsed.feePlans || {}) };
+      mergedFeePlans.sectionTitle = (mergedFeePlans.sectionTitle || 'Fee Plans').replace(/💦\s*/g, '').trim() || 'Fee Plans';
+      mergedFeePlans.planBRows = (mergedFeePlans.planBRows || DEFAULT_FEE_PLANS.planBRows).filter(
+        (r) => !/^1\s*STUDENT/i.test(r.students.trim()),
+      );
+      if (mergedFeePlans.planBRows.length === 0) {
+        mergedFeePlans.planBRows = DEFAULT_FEE_PLANS.planBRows;
+      }
       return {
         banner: { ...DEFAULT_BANNER, ...(parsed.banner || {}) },
-        feePlans: { ...DEFAULT_FEE_PLANS, ...(parsed.feePlans || {}) },
+        feePlans: mergedFeePlans,
       };
     }
   } catch {
@@ -161,8 +174,8 @@ export function HomeScreen({
   const [bannerDraft, setBannerDraft] = useState<HomeBannerConfig>(homeConfig.banner);
   const [imageUrlInput, setImageUrlInput] = useState('');
 
-  // Fee Plans Visibility & Editor State (hidden by default; users click "Open to See")
-  const [showFeePlans, setShowFeePlans] = useState(false);
+  // Fee Plans Visibility & Editor State (hidden by default; tap any card or "See All Plans")
+  const [selectedFeePlan, setSelectedFeePlan] = useState<'all' | 'A' | 'B' | 'C' | null>(null);
   const [editingPlans, setEditingPlans] = useState(false);
   const [feeDraft, setFeeDraft] = useState<FeePlansConfig>(homeConfig.feePlans);
 
@@ -616,71 +629,270 @@ export function HomeScreen({
         </section>
 
         {/* ═══════════════════════════════════════════════════════
-            2. OFFICIAL AQUA SLASH FEE PLANS (Hidden until "Open to See" · Editable)
+            2. OFFICIAL AQUA SLASH FEE PLANS (One Piece Floating Parchment Voyage UI)
             ═══════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden rounded-3xl sm:rounded-[32px] bg-gradient-to-br from-[#041938] via-[#072f66] to-[#0b4d99] p-5 sm:p-8 shadow-2xl shadow-sky-950/30 border border-cyan-400/25 space-y-5">
-          {/* Subtle aquatic glow accents */}
-          <div className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-cyan-400/15 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-20 -left-20 h-56 w-56 rounded-full bg-sky-300/10 blur-3xl" />
+        <section className="relative overflow-hidden rounded-3xl sm:rounded-[32px] border-[3px] border-[#0b2545] shadow-2xl shadow-sky-950/35">
+          {/* Scenic One Piece Tropical Pool & Ocean Backdrop */}
+          <div className="relative">
+            <img
+              src={onePiecePoolBg}
+              alt="Aqua Slash Swim Academy Tropical Pool"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#041938]/55 via-sky-900/20 to-[#041938]/75" />
 
-          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="text-left min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400/15 border border-cyan-300/30 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
-                  🌊 Aqua Slash
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-200">
-                  ✨ 30% Off Advance
-                </span>
+            <div className="relative z-10 p-4 sm:p-7 space-y-6">
+              {/* Top Nautical HUD Row */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Top-Left Swimmer Badge */}
+                <div className="flex items-center gap-2.5 rounded-2xl border-2 border-[#4a2e16] bg-[#fdf6e3]/95 px-3 py-1.5 shadow-md">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#4a2e16] bg-amber-300 text-base">
+                    👒
+                  </span>
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-[#4a2e16]">
+                      Aqua Slash · Fee Plans
+                    </div>
+                    <div className="h-2 w-28 overflow-hidden rounded-full border border-[#4a2e16] bg-slate-200">
+                      <div className="h-full w-4/5 bg-gradient-to-r from-cyan-400 to-sky-500" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Top-Center Wooden Scroll Banner */}
+                <div className="mx-auto max-w-2xl rounded-2xl border-[3px] border-[#4a2e16] bg-gradient-to-b from-[#b87a3d] via-[#9c6129] to-[#7c4819] px-5 py-2.5 text-center shadow-lg">
+                  <div className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-200">
+                    WELCOME TO AQUA WORLD · ONE WORLD. THREE SHIPS.
+                  </div>
+                  <h2 className="font-modern text-sm sm:text-xl font-black uppercase tracking-wider text-[#fff7dc] drop-shadow-[0_2px_0_#4a2e16]">
+                    WHICH SHIP WILL YOU SAIL WITH?
+                  </h2>
+                  <p className="mt-0.5 text-[10px] sm:text-xs font-bold text-amber-100/95">
+                    Find your crew, choose your ship &amp; begin your swimming adventure! ({feePlans.sectionSubtitle})
+                  </p>
+                </div>
+
+                {/* Top-Right Compass + Admin Edit */}
+                <div className="flex items-center gap-2">
+                  <span className="compass-sway hidden sm:flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#4a2e16] bg-amber-200/95 text-xl shadow-md">
+                    🧭
+                  </span>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFeeDraft(feePlans);
+                        setEditingPlans((v) => !v);
+                      }}
+                      className="rounded-xl border-2 border-[#4a2e16] bg-[#fff7dc] hover:bg-amber-200 px-3 py-2 text-xs font-black text-[#4a2e16] shadow-md cursor-pointer transition"
+                    >
+                      {editingPlans ? '✕ Cancel' : '✏️ Edit Plans'}
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <h2 className="font-modern text-2xl sm:text-3xl font-black tracking-tight uppercase text-white leading-tight">
-                {feePlans.sectionTitle}
-              </h2>
-              <p className="text-xs sm:text-sm font-semibold text-sky-100/80">
-                {feePlans.sectionSubtitle}
-              </p>
+              {/* 3 Floating Parchment Bounty Cards */}
+              <div className="grid gap-5 md:grid-cols-3 items-stretch pt-4 pb-2">
+                {/* LEFT CARD — PLAN A GROUP (MOST POPULAR) */}
+                <div
+                  onClick={() => setSelectedFeePlan((prev) => (prev === 'A' ? null : 'A'))}
+                  className="voyage-card-wrap voyage-float-left relative flex flex-col justify-between cursor-pointer rounded-2xl border-[3px] border-[#6b3f16] bg-gradient-to-b from-[#fffaf0] via-[#faeacc] to-[#efd69e] p-4 sm:p-5 text-[#3e2611] shadow-[0_0_28px_rgba(251,191,36,0.5),0_14px_28px_rgba(4,25,56,0.45)]"
+                >
+                  {/* Most Popular Crown Badge */}
+                  <div className="absolute -top-3.5 right-3 flex items-center gap-1 rounded-full border-2 border-[#4a2e16] bg-gradient-to-r from-amber-300 to-yellow-400 px-3 py-0.5 text-[10px] font-black uppercase text-[#4a2e16] shadow-md">
+                    👑 Most Popular
+                  </div>
+                  <span className="absolute top-2 left-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute bottom-2 left-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
 
-              {/* Quick Plan Highlights */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100">
-                  🏊 Group
-                </span>
-                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100">
-                  👥 Semi-Private
-                </span>
-                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-cyan-100">
-                  🎯 1-on-1 Private
-                </span>
-                <span className="rounded-lg bg-white/10 border border-white/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200">
-                  📅 1 &amp; 2 Month Packages
-                </span>
+                  <div className="text-center space-y-2">
+                    <div className="text-2xl">⚓</div>
+                    <h3 className="font-modern text-base sm:text-lg font-black uppercase tracking-wide text-[#4a2e16]">
+                      CREW SHIP
+                    </h3>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-[#06214a]/80">
+                      GROUP SWIMMING
+                    </div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-[#0369a1]">
+                      Many Swimmers. One Crew. One Adventure!
+                    </p>
+
+                    <div className="overflow-hidden rounded-xl border-2 border-[#4a2e16] bg-sky-900 shadow-inner">
+                      <img src={shipCrewImg} alt="Crew Ship Group Swimming" className="aspect-[16/9] w-full object-cover" />
+                    </div>
+
+                    {/* Aqua Crystal Price Box (24 Classes First) */}
+                    <div className="rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-2 text-white shadow-inner">
+                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a]">
+                        {feePlans.planARows[3]?.fee || '₹5,888'}
+                      </div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">
+                        {feePlans.planARows[3]?.pkg || '24 CLASSES'} · {feePlans.planARows[3]?.duration || '2 MONTHS'}
+                      </div>
+                      <div className="text-[9px] font-bold text-cyan-100/90 mt-0.5">
+                        1-Month from {feePlans.planARows[0]?.fee || '₹2,666'} (8 Classes)
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] font-bold text-[#4a2e16] leading-snug px-1">
+                      Learn together, make friends, build confidence and grow stronger as a team.
+                    </p>
+                    <ul className="space-y-0.5 text-left text-[11px] font-bold text-[#4a2e16]/90 px-1">
+                      <li>• 4–6 Swimmers · Compensation &amp; Rewards</li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedFeePlan((prev) => (prev === 'A' ? null : 'A'));
+                    }}
+                    className="mt-3 w-full rounded-xl border-2 border-[#06214a] bg-gradient-to-b from-[#38bdf8] to-[#0369a1] hover:from-[#7dd3fc] hover:to-[#0284c7] py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[0_4px_0_#06214a] active:translate-y-0.5 cursor-pointer transition"
+                  >
+                    {selectedFeePlan === 'A' ? '▲ Hide Plan' : '👁️ View Plan'}
+                  </button>
+                </div>
+
+                {/* CENTER CARD — PLAN B SEMI-PRIVATE (2–3 STUDENTS ONLY) */}
+                <div
+                  onClick={() => setSelectedFeePlan((prev) => (prev === 'B' ? null : 'B'))}
+                  className="voyage-card-wrap voyage-float-center relative flex flex-col justify-between cursor-pointer rounded-2xl border-[3px] border-[#5c3a1b] bg-gradient-to-b from-[#fdf6e2] via-[#f6e8c8] to-[#ebd4a4] p-4 sm:p-5 text-[#3e2611] shadow-[0_14px_28px_rgba(4,25,56,0.45)]"
+                >
+                  <span className="absolute top-2 left-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute bottom-2 left-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+
+                  <div className="text-center space-y-2">
+                    <div className="text-2xl">🧭</div>
+                    <h3 className="font-modern text-base sm:text-lg font-black uppercase tracking-wide text-[#4a2e16]">
+                      NAVIGATOR SHIP
+                    </h3>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-[#06214a]/80">
+                      SEMI-PRIVATE SWIMMING
+                    </div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-teal-800">
+                      Smaller Crew. More Guidance. Your Own Pace!
+                    </p>
+
+                    <div className="overflow-hidden rounded-xl border-2 border-[#4a2e16] bg-sky-900 shadow-inner">
+                      <img src={shipNavigatorImg} alt="Navigator Ship Semi-Private Swimming" className="aspect-[16/9] w-full object-cover" />
+                    </div>
+
+                    {/* Aqua Crystal Price Box (24 Classes First) */}
+                    <div className="rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-2 text-white shadow-inner">
+                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a]">
+                        ₹8,888
+                      </div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">
+                        24 CLASSES · 2 MONTHS (3 STUDENTS)
+                      </div>
+                      <div className="text-[9px] font-bold text-cyan-100/90 mt-0.5">
+                        2 Students ₹9,444 · 8 Classes from ₹3,999
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] font-bold text-[#4a2e16] leading-snug px-1">
+                      Enjoy a smaller learning group with more personal attention from your coach.
+                    </p>
+                    <ul className="space-y-0.5 text-left text-[11px] font-bold text-[#4a2e16]/90 px-1">
+                      <li>• 2 or 3 Students Only · Compensation &amp; Rewards</li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedFeePlan((prev) => (prev === 'B' ? null : 'B'));
+                    }}
+                    className="mt-3 w-full rounded-xl border-2 border-[#06214a] bg-gradient-to-b from-[#38bdf8] to-[#0369a1] hover:from-[#7dd3fc] hover:to-[#0284c7] py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[0_4px_0_#06214a] active:translate-y-0.5 cursor-pointer transition"
+                  >
+                    {selectedFeePlan === 'B' ? '▲ Hide Plan' : '👁️ View Plan'}
+                  </button>
+                </div>
+
+                {/* RIGHT CARD — PLAN C PRIVATE 1-ON-1 CAPTAIN */}
+                <div
+                  onClick={() => setSelectedFeePlan((prev) => (prev === 'C' ? null : 'C'))}
+                  className="voyage-card-wrap voyage-float-right relative flex flex-col justify-between cursor-pointer rounded-2xl border-[3px] border-[#5c3a1b] bg-gradient-to-b from-[#fdf6e2] via-[#f6e8c8] to-[#ebd4a4] p-4 sm:p-5 text-[#3e2611] shadow-[0_14px_28px_rgba(4,25,56,0.45)]"
+                >
+                  <span className="absolute top-2 left-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute bottom-2 left-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+                  <span className="absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full border border-[#5c3a1b] bg-[#d49b4b]" />
+
+                  <div className="text-center space-y-2">
+                    <div className="text-2xl">👑</div>
+                    <h3 className="font-modern text-base sm:text-lg font-black uppercase tracking-wide text-[#4a2e16]">
+                      CAPTAIN SHIP
+                    </h3>
+                    <div className="text-[10px] font-black uppercase tracking-widest text-[#06214a]/80">
+                      PRIVATE 1-ON-1 COACHING
+                    </div>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-indigo-800">
+                      One Swimmer. One Coach. One Personal Journey!
+                    </p>
+
+                    <div className="overflow-hidden rounded-xl border-2 border-[#4a2e16] bg-sky-900 shadow-inner">
+                      <img src={shipCaptainImg} alt="Captain Ship Private 1-on-1 Coaching" className="aspect-[16/9] w-full object-cover" />
+                    </div>
+
+                    {/* Aqua Crystal Price Box */}
+                    <div className="rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-2 text-white shadow-inner">
+                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a]">
+                        {feePlans.planCRows[0]?.advanceTotal || '₹7,000'}
+                      </div>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">
+                        30% OFF ADVANCE · REGULAR {feePlans.planCRows[0]?.regularTotal || '₹10,000'}
+                      </div>
+                      <div className="text-[9px] font-bold text-cyan-100/90 mt-0.5">
+                        8 Classes · 1 Month (up to 24 Classes)
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] font-bold text-[#4a2e16] leading-snug px-1">
+                      Get dedicated coaching, individual guidance and a learning plan built around you.
+                    </p>
+                    <ul className="space-y-0.5 text-left text-[11px] font-bold text-[#4a2e16]/90 px-1">
+                      <li>• 1 Coach + 1 Student · Save 30% Advance</li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedFeePlan((prev) => (prev === 'C' ? null : 'C'));
+                    }}
+                    className="mt-3 w-full rounded-xl border-2 border-[#06214a] bg-gradient-to-b from-[#38bdf8] to-[#0369a1] hover:from-[#7dd3fc] hover:to-[#0284c7] py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[0_4px_0_#06214a] active:translate-y-0.5 cursor-pointer transition"
+                  >
+                    {selectedFeePlan === 'C' ? '▲ Hide Plan' : '👁️ View Plan'}
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowFeePlans((v) => !v)}
-                className="w-full sm:w-auto rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 px-5 py-3 text-xs sm:text-sm font-black uppercase tracking-wide text-[#041938] shadow-lg shadow-cyan-500/25 cursor-pointer transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
-              >
-                {showFeePlans ? '▲ Hide Fee Plans' : '👁️ Open to See Plans'}
-              </button>
-
-              {isAdmin && (
+              {/* Bottom Call-to-Action & See All Plans */}
+              <div className="flex flex-col items-center gap-2 text-center">
+                <p className="rounded-full bg-[#041938]/80 border border-amber-300/45 px-4 py-1 text-[10px] sm:text-xs font-black uppercase tracking-wider text-amber-200 shadow">
+                  THE ADVENTURE BEGINS WITH AQUA SLASH!
+                </p>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFeeDraft(feePlans);
-                    setEditingPlans((v) => !v);
-                  }}
-                  className="w-full sm:w-auto rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 px-4 py-3 text-xs font-black text-white cursor-pointer transition"
+                  onClick={() => setSelectedFeePlan((prev) => (prev === 'all' ? null : 'all'))}
+                  className="rounded-xl border-2 border-[#4a2e16] bg-[#fff7dc]/95 hover:bg-amber-200 px-5 py-2 text-xs font-black uppercase tracking-wider text-[#4a2e16] shadow-md cursor-pointer transition"
                 >
-                  {editingPlans ? '✕ Cancel Edit' : '✏️ Edit Fee Plans'}
+                  {selectedFeePlan === 'all' ? '▲ Hide All Plans' : '📋 See All Plans & Fee Conditions'}
                 </button>
-              )}
+              </div>
             </div>
           </div>
+
+          {((isAdmin && editingPlans) || selectedFeePlan !== null) && (
+            <div className="bg-white/95 p-4 sm:p-6 space-y-5">
 
           {isAdmin && editingPlans ? (
             <form onSubmit={handleSaveFeePlans} className="space-y-5 rounded-2xl border-2 border-sky-200 bg-sky-50 p-4">
@@ -778,8 +990,10 @@ export function HomeScreen({
                     className="rounded-xl border border-teal-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700"
                   />
                 </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {feeDraft.planBRows.map((r, idx) => (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {feeDraft.planBRows
+                    .filter((r) => !/^1\s*STUDENT/i.test(r.students.trim()))
+                    .map((r, idx) => (
                     <div key={idx} className="rounded-xl bg-white p-2.5 border border-teal-200 space-y-1.5">
                       <p className="text-[11px] font-black text-teal-900">{r.students}</p>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -944,9 +1158,54 @@ export function HomeScreen({
                 </button>
               </div>
             </form>
-          ) : showFeePlans ? (
+          ) : selectedFeePlan !== null ? (
             <div className="space-y-5 sm:space-y-6">
+              {/* Top Quick Switcher + See All Plans Button */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-sky-100">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'A', label: '⚓ Crew Ship' },
+                      { id: 'B', label: '🧭 Navigator Ship' },
+                      { id: 'C', label: '👑 Captain Ship' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedFeePlan(t.id)}
+                      className={`rounded-xl px-3 py-1.5 text-xs font-black transition cursor-pointer ${
+                        selectedFeePlan === t.id
+                          ? 'bg-[#06214a] text-cyan-200 shadow-sm'
+                          : 'bg-sky-50 text-[#06214a] hover:bg-sky-100'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  {selectedFeePlan !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFeePlan('all')}
+                      className="rounded-xl bg-gradient-to-r from-[#06214a] to-[#0b4a8f] hover:from-[#0b3b75] hover:to-[#0d5db5] px-4 py-1.5 text-xs font-black text-amber-300 shadow-sm cursor-pointer transition"
+                    >
+                      📋 See All Plans
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFeePlan(null)}
+                    className="rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-700 cursor-pointer transition"
+                  >
+                    ✕ Close
+                  </button>
+                </div>
+              </div>
+
               {/* ── PLAN A – GROUP ── */}
+              {(selectedFeePlan === 'all' || selectedFeePlan === 'A') && (
               <div className="overflow-hidden rounded-2xl border-2 border-[#0b3b75] shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#06214a] to-[#0b4a8f] px-3.5 sm:px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
@@ -994,21 +1253,23 @@ export function HomeScreen({
                     <div className="rounded-xl border border-sky-200 bg-white p-3 text-center">
                       <p className="text-[10px] font-black uppercase text-[#06214a]">📅 Compensation Classes</p>
                       <p className="text-[10px] font-bold text-slate-500">(Only for missed classes)</p>
-                      <p className="mt-1 text-xs font-black text-sky-700">8 / 12 Monthly Classes = 2</p>
+                      <p className="mt-1 text-xs font-black text-sky-700">8 Classes = 1 · 12+ Classes = 2</p>
                     </div>
                     <div className="rounded-xl border border-emerald-200 bg-white p-3 text-center">
                       <p className="text-[10px] font-black uppercase text-emerald-800">⭐ Attendance Reward</p>
                       <p className="text-[10px] font-bold text-slate-500">(Additional classes)</p>
-                      <p className="mt-1 text-xs font-black text-emerald-700">70–99% = +1 | 100% = +2</p>
+                      <p className="mt-1 text-xs font-black text-emerald-700">8 Classes = +1 · 12+ Classes = +2</p>
                       <p className="mt-1 text-[10px] font-semibold text-slate-500">
-                        These reward rules are per monthly attendance cycle.
+                        Earned per package attendance cycle.
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
+              )}
 
               {/* ── PLAN B – SEMI-PRIVATE ── */}
+              {(selectedFeePlan === 'all' || selectedFeePlan === 'B') && (
               <div className="overflow-hidden rounded-2xl border-2 border-teal-600 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-teal-700 to-cyan-700 px-3.5 sm:px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
@@ -1083,8 +1344,8 @@ export function HomeScreen({
 
                   <div className="rounded-xl bg-white border border-teal-200 p-3 text-[11px] sm:text-xs font-bold text-[#06214a] space-y-1">
                     <div className="grid gap-1 sm:grid-cols-2">
-                      <div>📅 <strong>Compensation Classes:</strong> 8 Classes = 2 · 12 Classes = 2</div>
-                      <div>⭐ <strong>Attendance Reward:</strong> 70–99% = +1 · 100% = +2</div>
+                      <div>📅 <strong>Compensation Classes:</strong> 8 Classes = 1 · 12+ Classes = 2</div>
+                      <div>⭐ <strong>Attendance Reward:</strong> 8 Classes = +1 · 12+ Classes = +2</div>
                     </div>
                     <p className="text-[10px] font-semibold text-slate-500">
                       These reward rules are per monthly attendance cycle.
@@ -1092,8 +1353,10 @@ export function HomeScreen({
                   </div>
                 </div>
               </div>
+              )}
 
               {/* ── PLAN C – PRIVATE ONE-ON-ONE ── */}
+              {(selectedFeePlan === 'all' || selectedFeePlan === 'C') && (
               <div className="overflow-hidden rounded-2xl border-2 border-[#06214a] shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-[#06214a] via-[#1e3a8a] to-[#0284c7] px-3.5 sm:px-4 py-3 text-white">
                   <div className="flex items-center gap-2">
@@ -1177,18 +1440,29 @@ export function HomeScreen({
                   </div>
                 </div>
               </div>
+              )}
 
-              {/* ── IMPORTANT NOTES & MONTHLY/2-MONTH PACKAGES FOOTER ── */}
+              {/* ── FEE CONDITIONS & IMPORTANT NOTES FOOTER ── */}
               <div className="grid gap-3 md:grid-cols-3 text-xs">
-                <div className="md:col-span-2 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-slate-700">
-                  <p className="font-black uppercase text-[#06214a] mb-1.5">₹ Important Notes</p>
-                  <ul className="space-y-1 font-semibold text-[11px]">
+                <div className="md:col-span-2 rounded-2xl border-2 border-cyan-300/40 bg-white/95 p-4 text-slate-800 shadow-lg">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <p className="font-black uppercase text-[#06214a] text-xs sm:text-sm">
+                      📜 Fee Conditions &amp; Important Notes
+                    </p>
+                    <span className="rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[10px] font-black text-amber-900">
+                      Must Read
+                    </span>
+                  </div>
+                  <ul className="space-y-1.5 font-semibold text-[11px] sm:text-xs">
                     {feePlans.importantNotes.map((note) => (
-                      <li key={note}>• {note}</li>
+                      <li key={note} className="flex items-start gap-2">
+                        <span className="text-sky-600 font-black">•</span>
+                        <span>{note}</span>
+                      </li>
                     ))}
                   </ul>
                 </div>
-                <div className="rounded-2xl border border-cyan-300 bg-[#06214a] p-4 text-white flex flex-col justify-center">
+                <div className="rounded-2xl border-2 border-cyan-300/50 bg-gradient-to-br from-[#06214a] to-[#0b4a8f] p-4 text-white flex flex-col justify-center shadow-lg">
                   <p className="font-black uppercase text-cyan-300 mb-1">{feePlans.monthlyPackageTitle}</p>
                   <p className="text-[11px] font-medium text-sky-100 leading-relaxed">
                     {feePlans.monthlyPackageNote}
@@ -1197,6 +1471,8 @@ export function HomeScreen({
               </div>
             </div>
           ) : null}
+            </div>
+          )}
         </section>
 
         {/* ═══════════════════════════════════════════════════════

@@ -333,3 +333,49 @@ body {
 
 .rescue-game-root .thin-scroll::-webkit-scrollbar { width: 8px; }
 .rescue-game-root .thin-scroll::-webkit-scrollbar-thumb { background: rgba(11, 37, 69, 0.5); border-radius: 8px; }
+
+/* ── One Piece Voyage Floating Parchment Cards ── */
+@keyframes voyageFloatLeft {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  50% { transform: translateY(-10px) rotate(-0.6deg); }
+}
+@keyframes voyageFloatCenter {
+  0%, 100% { transform: translateY(-6px) scale(1.02); }
+  50% { transform: translateY(-16px) scale(1.03); }
+}
+@keyframes voyageFloatRight {
+  0%, 100% { transform: translateY(0px) rotate(1.6deg); }
+  50% { transform: translateY(-10px) rotate(0.6deg); }
+}
+@keyframes compassSway {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+.voyage-card-wrap {
+  transition: transform 0.42s cubic-bezier(0.22, 1.35, 0.36, 1), filter 0.35s ease;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+.voyage-float-left {
+  animation: voyageFloatLeft 4.2s ease-in-out infinite;
+}
+.voyage-float-center {
+  animation: voyageFloatCenter 3.8s ease-in-out infinite;
+}
+.voyage-float-right {
+  animation: voyageFloatRight 4.5s ease-in-out infinite;
+}
+.voyage-card-wrap:hover {
+  animation-play-state: paused;
+  transform: translateY(-16px) scale(1.04) rotate(0deg) !important;
+  filter: drop-shadow(0 20px 28px rgba(0, 188, 212, 0.45));
+  z-index: 20;
+}
+.voyage-card-wrap:active {
+  animation-play-state: paused;
+  transform: translateY(-6px) scale(0.96) rotate(0deg) !important;
+  transition-duration: 0.12s;
+}
+.compass-sway {
+  animation: compassSway 5s ease-in-out infinite;
+}
