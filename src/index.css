@@ -379,3 +379,45 @@ body {
 .compass-sway {
   animation: compassSway 5s ease-in-out infinite;
 }
+
+/* Mobile swipe carousel helpers */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes voyageFloatMobile {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes planSlideIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.plan-slide-in {
+  animation: planSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 767px) {
+  .voyage-float-left,
+  .voyage-float-center,
+  .voyage-float-right {
+    animation: voyageFloatMobile 3.8s ease-in-out infinite;
+  }
+  .voyage-float-center {
+    animation-delay: -1.1s;
+  }
+  .voyage-float-right {
+    animation-delay: -2.2s;
+  }
+  .voyage-card-wrap:hover {
+    transform: translateY(-6px) scale(1.01) !important;
+    filter: none;
+  }
+  .voyage-card-wrap:active {
+    transform: scale(0.97) !important;
+  }
+}

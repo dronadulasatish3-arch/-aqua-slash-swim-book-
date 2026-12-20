@@ -710,16 +710,17 @@ export function AquaCoachBot({
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close Aqua Coach AI' : 'Open Aqua Coach AI'}
         className={cn(
-          'fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full px-4 py-3 text-xs sm:text-sm font-black shadow-2xl transition cursor-pointer border-2',
+          'fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex items-center gap-1.5 sm:gap-2 rounded-full px-3 py-2 sm:px-4 sm:py-3 text-xs sm:text-sm font-black shadow-2xl transition cursor-pointer border-2',
           open
             ? 'bg-[#06214a] text-white border-cyan-300'
             : 'bg-gradient-to-r from-[#06214a] via-sky-700 to-cyan-600 text-white border-cyan-300 hover:scale-105'
         )}
       >
-        <span className="text-lg" aria-hidden>
+        <span className="text-base sm:text-lg" aria-hidden>
           🤖
         </span>
-        <span>{open ? 'Close AI' : 'Aqua AI Bot'}</span>
+        <span className="sm:hidden">{open ? 'Close' : 'AI'}</span>
+        <span className="hidden sm:inline">{open ? 'Close AI' : 'Aqua AI Bot'}</span>
       </button>
 
       {/* AI Chat Drawer */}
