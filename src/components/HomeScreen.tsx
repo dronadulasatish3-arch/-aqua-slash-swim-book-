@@ -217,6 +217,15 @@ export function HomeScreen({
   const [feeDraft, setFeeDraft] = useState<FeePlansConfig>(homeConfig.feePlans);
   const shipCarouselRef = useRef<HTMLDivElement>(null);
   const planDetailsRef = useRef<HTMLDivElement>(null);
+  const feePlansSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const scrollToFeePlans = () => {
+      feePlansSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    window.addEventListener('aqua-open-fee-plans', scrollToFeePlans);
+    return () => window.removeEventListener('aqua-open-fee-plans', scrollToFeePlans);
+  }, []);
 
   const scrollToShip = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(2, idx));
@@ -711,7 +720,11 @@ export function HomeScreen({
         {/* ═══════════════════════════════════════════════════════
             2. OFFICIAL AQUA SLASH FEE PLANS (One Piece Floating Parchment Voyage UI)
             ═══════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden rounded-3xl sm:rounded-[32px] border-[3px] border-[#0b2545] shadow-2xl shadow-sky-950/35">
+        <section
+          id="fee-plans"
+          ref={feePlansSectionRef}
+          className="scroll-mt-20 relative overflow-hidden rounded-3xl sm:rounded-[32px] border-[3px] border-[#0b2545] shadow-2xl shadow-sky-950/35"
+        >
           {/* Scenic One Piece Tropical Pool & Ocean Backdrop */}
           <div className="relative">
             <img
@@ -825,7 +838,7 @@ export function HomeScreen({
                     </p>
 
                     <div className="overflow-hidden rounded-xl border-2 border-[#4a2e16] bg-sky-900 shadow-inner">
-                      <img src={shipCrewImg} alt="Crew Ship Group Swimming" className="aspect-[16/9] w-full object-cover" />
+                      <img src={shipCrewImg} alt="Crew Ship Group Swimming" className="aspect-[16/9] w-full object-cover object-[50%_62%] scale-[1.09]" />
                     </div>
 
                     {/* Aqua Crystal Price Box (24 Classes First) */}

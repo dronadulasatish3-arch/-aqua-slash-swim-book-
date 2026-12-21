@@ -183,6 +183,28 @@ function MainComicStoryApp() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  useEffect(() => {
+    const onGoHomeFees = () => {
+      stopSpeaking();
+      setIsNarrating(false);
+      setMainTab("home");
+      window.history.replaceState(null, "", "#fee-plans");
+      window.setTimeout(() => {
+        document.getElementById("fee-plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+    };
+    const onGoMainTab = (e: Event) => {
+      const target = (e as CustomEvent<MainTab>).detail;
+      if (target) navigateMainTab(target);
+    };
+    window.addEventListener("aqua-go-home-fees", onGoHomeFees);
+    window.addEventListener("aqua-go-main-tab", onGoMainTab);
+    return () => {
+      window.removeEventListener("aqua-go-home-fees", onGoHomeFees);
+      window.removeEventListener("aqua-go-main-tab", onGoMainTab);
+    };
+  }, [navigateMainTab]);
+
   // Active Story Switcher: 'illustrated' (Comic 1) vs 'vector' (Comic 2)
   const [activeStory, setActiveStory] = useState<StoryEdition>(() => {
     const h = window.location.hash;
@@ -707,7 +729,13 @@ function MainComicStoryApp() {
 
       {/* Aqua AI Bot on Home, Library, Resources, Workshop & Aqua Games (Swim Book renders its own) */}
       {mainTab !== "book" && (
-        <AquaCoachBot student={student} onNavigate={(sec) => navigateMainTab(sec === "library" ? "library" : "book")} />
+        <AquaCoachBot
+          student={student}
+          onNavigate={(sec) => {
+            if (sec === "library") navigateMainTab("library");
+            else navigateMainTab("book");
+          }}
+        />
       )}
 
       {/* Admin-Controlled Pop-Up Announcement Modal for Students */}
