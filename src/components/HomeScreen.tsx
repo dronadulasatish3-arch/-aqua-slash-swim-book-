@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AntarcticFreezeOverlay } from './AntarcticFreezeOverlay';
 import aquaSlashLogo from '../assets/aqua-slash-logo.png';
 import onePiecePoolBg from '../assets/onepiece-pool-bg.jpg';
 import shipCrewImg from '../assets/ship-crew.jpg';
@@ -218,6 +219,12 @@ export function HomeScreen({
   const shipCarouselRef = useRef<HTMLDivElement>(null);
   const planDetailsRef = useRef<HTMLDivElement>(null);
   const feePlansSectionRef = useRef<HTMLElement>(null);
+  const [freezePhase, setFreezePhase] = useState<'clear' | 'whiteout' | 'morphing' | 'frozen'>('clear');
+  const [freezeTaps, setFreezeTaps] = useState(0);
+
+  const handleTriggerFreeze = useCallback(() => {
+    window.dispatchEvent(new Event('aqua-trigger-freeze'));
+  }, []);
 
   useEffect(() => {
     const scrollToFeePlans = () => {
@@ -443,6 +450,12 @@ export function HomeScreen({
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-[#041838] via-[#0b3b75] to-[#e0f2fe] pb-20 sm:pb-24 font-modern">
+      <AntarcticFreezeOverlay
+        onPhaseChange={(nextPhase, nextTaps) => {
+          setFreezePhase(nextPhase);
+          setFreezeTaps(nextTaps);
+        }}
+      />
       <div className="mx-auto max-w-6xl px-3 sm:px-6 pt-3 sm:pt-5 space-y-4 sm:space-y-7">
         {saveMsg && (
           <div className="rounded-xl sm:rounded-2xl bg-emerald-500 text-white px-4 py-2.5 text-xs font-black text-center shadow-lg">
@@ -451,11 +464,13 @@ export function HomeScreen({
         )}
 
         {/* ═══════════════════════════════════════════════════════
-            1. EDITABLE DISPLAY IMAGE(S) / WINTER ICE HERO
+            1. EDITABLE DISPLAY IMAGE(S) / HERO (Tap anywhere 10× for Antarctic Ice River!)
             ═══════════════════════════════════════════════════════ */}
-        <section className="relative overflow-hidden rounded-2xl sm:rounded-[28px] border border-cyan-200/45 bg-[#041838] text-white shadow-[0_0_45px_rgba(165,243,252,0.22)]">
-          {/* Winter Ice Frost Glow & Falling Snowflakes */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-cyan-300/60 via-white/90 to-cyan-300/60 z-20" />
+        <section
+          data-snow-surface="card"
+          className="relative isolate overflow-hidden rounded-2xl sm:rounded-[28px] border border-cyan-200/55 bg-[#041838] text-white shadow-[0_0_45px_rgba(165,243,252,0.22)] select-none"
+        >
+          {/* Ambient drifting winter flakes */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden z-10">
             {snowflakes.map((f, i) => (
               <span
@@ -472,18 +487,33 @@ export function HomeScreen({
               </span>
             ))}
           </div>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                setBannerDraft(banner);
-                setEditingBanner((v) => !v);
-              }}
-              className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 rounded-xl bg-white/95 hover:bg-white px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-black text-[#06214a] shadow-lg cursor-pointer"
-            >
-              {editingBanner ? '✕ Close Editor' : '✏️ Edit Display'}
-            </button>
-          )}
+          <div
+            data-snow-ignore="true"
+            className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 flex items-center gap-2"
+          >
+            {freezePhase === 'clear' && (
+              <button
+                type="button"
+                onClick={handleTriggerFreeze}
+                title="Trigger 100% snow whiteout -> 2s -> Antarctic ice river"
+                className="rounded-xl border border-cyan-200/70 bg-cyan-950/75 hover:bg-cyan-900/90 backdrop-blur-sm px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-black text-cyan-100 shadow-lg cursor-pointer active:scale-95 transition"
+              >
+                {freezeTaps > 0 ? `❄️ Snow ${freezeTaps * 10}%` : '❄️ Freeze'}
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBannerDraft(banner);
+                  setEditingBanner((v) => !v);
+                }}
+                className="rounded-xl bg-white/95 hover:bg-white px-2.5 py-1.5 sm:px-3 text-[11px] sm:text-xs font-black text-[#06214a] shadow-lg cursor-pointer"
+              >
+                {editingBanner ? '✕ Close Editor' : '✏️ Edit Display'}
+              </button>
+            )}
+          </div>
 
           {activeImage ? (
             <div className="relative">
@@ -543,18 +573,30 @@ export function HomeScreen({
                 <div className="max-w-2xl">
                   <div className="flex items-center justify-between gap-3 md:block">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200">
+                      <span
+                        data-snow-surface="pill"
+                        className="inline-block rounded-full bg-cyan-400/20 border border-cyan-300/40 px-2.5 py-1 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-cyan-200"
+                      >
                         {banner.badge}
                       </span>
-                      <span className="inline-block rounded-full bg-amber-300 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#06214a] shadow">
+                      <span
+                        data-snow-surface="pill"
+                        className="inline-block rounded-full bg-amber-300 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-[#06214a] shadow"
+                      >
                         ❄️ BETA VERSION
                       </span>
                     </div>
-                    <div className="md:hidden shrink-0 grid h-12 w-12 place-items-center rounded-xl bg-white p-1.5 shadow-lg">
+                    <div
+                      data-snow-surface="card"
+                      className="md:hidden shrink-0 grid h-12 w-12 place-items-center rounded-xl bg-white p-1.5 shadow-lg"
+                    >
                       <img src={aquaSlashLogo} alt="Aqua Slash" className="h-full w-full object-contain" />
                     </div>
                   </div>
-                  <h1 className="mt-2.5 sm:mt-3 ice-title-anim text-2xl sm:text-5xl font-black tracking-tight leading-tight">
+                  <h1
+                    data-snow-surface="text"
+                    className="mt-2.5 sm:mt-3 ice-title-anim text-2xl sm:text-5xl font-black tracking-tight leading-tight"
+                  >
                     {banner.title}
                   </h1>
                   <p className="mt-2 text-xs sm:text-base text-sky-100 leading-relaxed">
@@ -563,13 +605,15 @@ export function HomeScreen({
                   <div className="mt-4 sm:mt-5 grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 sm:gap-3">
                     <button
                       type="button"
+                      data-snow-surface="button"
                       onClick={() => onNavigateTab('book')}
-                      className="rounded-xl sm:rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-black text-[#06214a] shadow-lg hover:brightness-105 cursor-pointer text-center"
+                      className="relative rounded-xl sm:rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-400 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-black text-[#06214a] shadow-lg hover:brightness-105 cursor-pointer text-center"
                     >
                       {banner.ctaLabel || '🏊 Open Swim Book →'}
                     </button>
                     <button
                       type="button"
+                      data-snow-surface="button"
                       onClick={() => onNavigateTab('library')}
                       className="rounded-xl sm:rounded-2xl border border-white/30 bg-white/10 px-3 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-extrabold text-white hover:bg-white/20 cursor-pointer text-center"
                     >
@@ -577,7 +621,10 @@ export function HomeScreen({
                     </button>
                   </div>
                 </div>
-                <div className="hidden md:grid shrink-0 h-36 w-36 place-items-center rounded-3xl bg-white p-3 shadow-2xl">
+                <div
+                  data-snow-surface="card"
+                  className="hidden md:grid relative shrink-0 h-36 w-36 place-items-center rounded-3xl bg-white p-3 shadow-2xl ring-2 ring-cyan-100/80"
+                >
                   <img src={aquaSlashLogo} alt="Aqua Slash" className="h-full w-full object-contain" />
                 </div>
               </div>
@@ -722,6 +769,7 @@ export function HomeScreen({
             ═══════════════════════════════════════════════════════ */}
         <section
           id="fee-plans"
+          data-snow-surface="card"
           ref={feePlansSectionRef}
           className="scroll-mt-20 relative overflow-hidden rounded-3xl sm:rounded-[32px] border-[3px] border-[#0b2545] shadow-2xl shadow-sky-950/35"
         >
@@ -739,7 +787,10 @@ export function HomeScreen({
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-2.5 sm:gap-3">
                 {/* Top-Left Swimmer Badge (Luffy Straw Hat SVG) */}
                 <div className="flex w-full sm:w-auto items-center justify-between sm:justify-start gap-2.5">
-                  <div className="flex items-center gap-2 rounded-2xl border-2 border-[#4a2e16] bg-[#fdf6e3]/95 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-md">
+                  <div
+                    data-snow-surface="pill"
+                    className="flex items-center gap-2 rounded-2xl border-2 border-[#4a2e16] bg-[#fdf6e3]/95 px-2.5 py-1 sm:px-3 sm:py-1.5 shadow-md"
+                  >
                     <span className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#4a2e16] bg-gradient-to-b from-amber-100 to-amber-300 shadow-inner">
                       <LuffyStrawHat className="h-7 w-7 sm:h-8 sm:w-8" />
                     </span>
@@ -774,7 +825,10 @@ export function HomeScreen({
                 </div>
 
                 {/* Top-Center Wooden Scroll Banner */}
-                <div className="w-full sm:w-auto sm:mx-auto max-w-2xl rounded-2xl border-[3px] border-[#4a2e16] bg-gradient-to-b from-[#b87a3d] via-[#9c6129] to-[#7c4819] px-3.5 py-2 sm:px-5 sm:py-2.5 text-center shadow-lg">
+                <div
+                  data-snow-surface="banner"
+                  className="w-full sm:w-auto sm:mx-auto max-w-2xl rounded-2xl border-[3px] border-[#4a2e16] bg-gradient-to-b from-[#b87a3d] via-[#9c6129] to-[#7c4819] px-3.5 py-2 sm:px-5 sm:py-2.5 text-center shadow-lg"
+                >
                   <div className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.16em] sm:tracking-[0.2em] text-amber-200">
                     WELCOME TO AQUA WORLD · ONE WORLD. THREE SHIPS.
                   </div>
