@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { setSnowWindLevel, sfx, stopSnowWind, useSoundOn } from '../lib/sound';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -706,6 +707,7 @@ export function AntarcticFreezeOverlay({
 
   const [taps, setTaps] = useState(0);
   const [phase, setPhase] = useState<FreezePhase>('clear');
+  const soundOn = useSoundOn();
   const [holdSecs, setHoldSecs] = useState((ANTARCTIC_FREEZE_CONFIG.holdBeforeFreezeMs / 1000).toFixed(1));
   const [brokenPct, setBrokenPct] = useState(0);
   const [meltingOut, setMeltingOut] = useState(false);
@@ -778,6 +780,7 @@ export function AntarcticFreezeOverlay({
     syncPhase('whiteout', ANTARCTIC_FREEZE_CONFIG.maxTaps);
 
     // Immediately render 100% opaque packed white snow + embossed card/button silhouettes
+    sfx.snowWhiteout();
     const sCtx = snowCanvasRef.current?.getContext('2d');
     if (sCtx && w > 0 && h > 0) {
       paintSnowStage(sCtx, w, h, ANTARCTIC_FREEZE_CONFIG.maxTaps, boxesRef.current, true);
@@ -791,7 +794,9 @@ export function AntarcticFreezeOverlay({
     setMeltingOut(true);
 
     const { w, h } = sizeRef.current;
+    stopSnowWind();
     if (phaseRef.current === 'frozen' || phaseRef.current === 'morphing') {
+      sfx.iceShatter();
       for (let i = 0; i < 60; i++) {
         shardsRef.current.push({
           x: Math.random() * w,
@@ -836,6 +841,7 @@ export function AntarcticFreezeOverlay({
       const baseR = isDrag ? 48 : Math.max(72, Math.min(118, Math.min(w, h) * 0.145));
 
       // Radiating fracture lines around tap point
+      sfx.iceCrack(isDrag);
       if (!isDrag) {
         ctx.save();
         ctx.globalCompositeOperation = 'source-atop';
@@ -960,6 +966,7 @@ export function AntarcticFreezeOverlay({
       if (next >= ANTARCTIC_FREEZE_CONFIG.maxTaps) {
         triggerWhiteoutNow();
       } else {
+        sfx.snowTap(next / ANTARCTIC_FREEZE_CONFIG.maxTaps);
         syncPhase('clear', next);
         // Spawn a crisp burst of falling snowflakes at tap point
         const burst = Math.min(20, 8 + next * 2);
@@ -1063,6 +1070,8 @@ export function AntarcticFreezeOverlay({
 
         if (elapsed >= ANTARCTIC_FREEZE_CONFIG.holdBeforeFreezeMs) {
           phaseStartRef.current = ts;
+          stopSnowWind();
+          sfx.iceFreeze();
           syncPhase('morphing', ANTARCTIC_FREEZE_CONFIG.maxTaps);
         }
       }
@@ -1238,6 +1247,19 @@ export function AntarcticFreezeOverlay({
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
   }, [prepareIceCanvas, redrawSnow, syncPhase]);
+
+  // Sync ambient falling-snow wind sound bed with current snow stage & navbar Mute toggle
+  useEffect(() => {
+    if (!soundOn || (phase !== 'clear' && phase !== 'whiteout') || taps <= 0) {
+      stopSnowWind();
+      return;
+    }
+    setSnowWindLevel(phase === 'whiteout' ? 1 : taps / ANTARCTIC_FREEZE_CONFIG.maxTaps);
+  }, [phase, soundOn, taps]);
+
+  useEffect(() => {
+    return () => stopSnowWind();
+  }, []);
 
   const isBlocking = phase === 'whiteout' || phase === 'morphing' || phase === 'frozen';
 

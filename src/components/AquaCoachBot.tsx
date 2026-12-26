@@ -261,34 +261,31 @@ export function AquaCoachBot({
           onClick={() => setOpen((v) => !v)}
           aria-label={open ? 'Close Slashy AI' : 'Open Slashy AI'}
           className={cn(
-            'relative overflow-hidden flex items-center gap-1.5 sm:gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 sm:pl-2 sm:pr-4 sm:py-2 text-xs sm:text-sm font-black shadow-[0_10px_28px_rgba(2,132,199,0.55)] cursor-pointer border-2 will-change-transform',
+            'relative flex items-center gap-1.5 sm:gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 sm:pl-2 sm:pr-4 sm:py-2 text-xs sm:text-sm font-black shadow-[0_10px_28px_rgba(2,132,199,0.55)] cursor-pointer border-2 will-change-transform',
             open
               ? 'bg-[#06214a] text-white border-cyan-300'
               : 'bg-gradient-to-b from-[#0b4a8f] via-[#0284c7] to-[#06214a] text-white border-cyan-200'
           )}
         >
-          {/* Inner Sloshing Liquid Water Wave Layer */}
-          <div
-            ref={waveRef}
-            aria-hidden
-            className="pointer-events-none absolute inset-x-[-30%] bottom-[-38%] h-[92%] opacity-55 will-change-transform"
-          >
-            <svg viewBox="0 0 240 60" className="w-full h-full" preserveAspectRatio="none">
-              <path
-                d="M0,18 Q30,4 60,18 T120,18 T180,18 T240,18 L240,60 L0,60 Z"
-                fill="rgba(103, 232, 249, 0.72)"
-              />
-              <path
-                d="M0,26 Q30,12 60,26 T120,26 T180,26 T240,26 L240,60 L0,60 Z"
-                fill="rgba(186, 230, 253, 0.45)"
-              />
-            </svg>
+          {/* Clipped Inner Liquid Water Wave & Shine Layer (keeps Santa cap unclipped above) */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+            <div
+              ref={waveRef}
+              className="absolute inset-x-[-30%] bottom-[-38%] h-[92%] opacity-55 will-change-transform"
+            >
+              <svg viewBox="0 0 240 60" className="w-full h-full" preserveAspectRatio="none">
+                <path
+                  d="M0,18 Q30,4 60,18 T120,18 T180,18 T240,18 L240,60 L0,60 Z"
+                  fill="rgba(103, 232, 249, 0.72)"
+                />
+                <path
+                  d="M0,26 Q30,12 60,26 T120,26 T180,26 T240,26 L240,60 L0,60 Z"
+                  fill="rgba(186, 230, 253, 0.45)"
+                />
+              </svg>
+            </div>
+            <span className="absolute top-1 left-4 right-4 h-2 rounded-full bg-gradient-to-r from-transparent via-white/45 to-transparent blur-[1px]" />
           </div>
-          {/* Glossy Liquid Specular Shine */}
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-1 left-4 right-4 h-2 rounded-full bg-gradient-to-r from-transparent via-white/45 to-transparent blur-[1px]"
-          />
           <span className="relative z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-cyan-200/35 p-0.5 ring-1 ring-white/50">
             <img
               src={aquaCoachMascot}

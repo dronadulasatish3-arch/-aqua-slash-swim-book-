@@ -194,6 +194,73 @@ function LuffyStrawHat({ className = 'h-7 w-7' }: { className?: string }) {
   );
 }
 
+const WINTER_OFFER_DEADLINE_ISO = '2027-02-01T00:00:00+05:30';
+const FEE_HIKE_MULTIPLIER = 1.2; // +20% fee hike starting Feb 2027
+
+function parseInr(value: string): number | null {
+  const num = Number(String(value).replace(/[^\d.]/g, ''));
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+function formatInr(num: number): string {
+  return `₹${Math.round(num).toLocaleString('en-IN')}`;
+}
+
+function calcHikedInr(value: string, multiplier = FEE_HIKE_MULTIPLIER): string {
+  const parsed = parseInr(value);
+  return parsed ? formatInr(parsed * multiplier) : value;
+}
+
+function useWinterOfferCountdown(deadlineIso = WINTER_OFFER_DEADLINE_ISO) {
+  const compute = () => {
+    const msLeft = Math.max(0, new Date(deadlineIso).getTime() - Date.now());
+    const totalMins = Math.floor(msLeft / 60000);
+    const days = Math.floor(totalMins / (60 * 24));
+    const hours = Math.floor((totalMins % (60 * 24)) / 60);
+    const mins = totalMins % 60;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return {
+      expired: msLeft <= 0,
+      days,
+      hours,
+      mins,
+      bannerLabel: `${days}D : ${pad(hours)}H : ${pad(mins)}M`,
+      pillLabel: `${days}D ${pad(hours)}H ${pad(mins)}M LEFT`,
+    };
+  };
+  const [state, setState] = useState(compute);
+  useEffect(() => {
+    const id = window.setInterval(() => setState(compute()), 15000);
+    return () => window.clearInterval(id);
+  }, [deadlineIso]);
+  return state;
+}
+
+function PriceBoxSnowTrim() {
+  return (
+    <svg
+      viewBox="0 0 280 26"
+      preserveAspectRatio="none"
+      aria-hidden
+      className="pointer-events-none absolute -top-2 -left-1 -right-1 w-[calc(100%+8px)] h-6 z-10"
+    >
+      <path
+        d="M0,10 Q18,2 38,8 Q60,0 82,6 Q110,12 138,6 Q168,0 198,6 Q226,12 248,5 Q266,0 280,8 L280,14 Q264,18 256,24 Q248,14 234,12 Q212,18 190,10 Q162,15 138,10 Q108,16 84,10 Q56,16 34,12 Q20,16 14,25 Q8,14 0,14 Z"
+        fill="#f0f9ff"
+        stroke="#bae6fd"
+        strokeWidth="1.2"
+      />
+      <path
+        d="M4,8 Q24,2 44,7 Q72,1 98,6 Q140,11 182,5 Q220,1 252,7 Q268,3 276,7"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function HomeScreen({
   onNavigateTab,
 }: {
@@ -201,6 +268,8 @@ export function HomeScreen({
   onOpenComics?: () => void;
 }) {
   const { isAdmin } = useAdmin();
+  const winterOffer = useWinterOfferCountdown();
+  const showFee = (base: string) => (winterOffer.expired ? calcHikedInr(base) : base);
 
   const [homeConfig, setHomeConfig] = useState<FullHomeConfig>(loadLocalHomeConfig);
   const [slideIdx, setSlideIdx] = useState(0);
@@ -860,6 +929,48 @@ export function HomeScreen({
                 </div>
               </div>
 
+              {/* Frosted Ice Winter Offer Countdown Banner (20% Fee Hike Waived Until Feb 2027) */}
+              <div
+                data-snow-surface="banner"
+                className="relative mx-auto max-w-4xl pt-1"
+              >
+                <div className="relative overflow-hidden rounded-2xl border-2 border-white/90 bg-gradient-to-r from-[#5ba8d8] via-[#8bd0f5] to-[#5ba8d8] px-3.5 sm:px-6 py-2.5 text-center shadow-[0_8px_24px_rgba(4,25,56,0.45),inset_0_2px_0_rgba(255,255,255,0.85)]">
+                  <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] sm:text-sm font-black uppercase tracking-wide text-white drop-shadow-[0_1px_2px_rgba(4,24,56,0.85)]">
+                    {winterOffer.expired ? (
+                      <span>📈 NEW FEB 2027 FEES · +20% HIKE APPLIED</span>
+                    ) : (
+                      <>
+                        <span>❄️ WINTER OFFER · 20% HIKE WAIVED</span>
+                        <span className="hidden sm:inline opacity-80">|</span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#041838]/65 border border-white/55 px-2.5 py-0.5 text-[10px] sm:text-xs font-black tracking-wider text-cyan-100">
+                          ENDS IN: {winterOffer.bannerLabel} (FEB 2027)
+                        </span>
+                        <span>❄️</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                {/* Delicate Hanging Icicles Along Banner Bottom */}
+                <svg
+                  viewBox="0 0 900 22"
+                  preserveAspectRatio="none"
+                  aria-hidden
+                  className="pointer-events-none absolute -bottom-3 inset-x-3 h-4 w-[calc(100%-24px)]"
+                >
+                  <g fill="#e0f2fe" opacity="0.92">
+                    <polygon points="18,0 32,0 25,21" />
+                    <polygon points="62,0 72,0 67,14" />
+                    <polygon points="135,0 148,0 141.5,19" />
+                    <polygon points="265,0 278,0 271.5,16" />
+                    <polygon points="415,0 426,0 420.5,13" />
+                    <polygon points="560,0 574,0 567,18" />
+                    <polygon points="710,0 722,0 716,15" />
+                    <polygon points="822,0 836,0 829,21" />
+                    <polygon points="864,0 874,0 869,14" />
+                  </g>
+                </svg>
+              </div>
+
               {/* 3 Floating Parchment Bounty Cards (Swipe Carousel on Mobile · 3-Col Grid on Desktop) */}
               <div
                 ref={shipCarouselRef}
@@ -895,16 +1006,27 @@ export function HomeScreen({
                       <img src={shipCrewImg} alt="Crew Ship Group Swimming" className="aspect-[16/9] w-full object-cover object-[50%_62%] scale-[1.09]" />
                     </div>
 
-                    {/* Aqua Crystal Price Box (24 Classes First) */}
-                    <div className="rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-2 text-white shadow-inner">
-                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a]">
-                        {feePlans.planARows[3]?.fee || '₹5,888'}
+                    {/* Aqua Crystal Price Box (24 Classes First + Winter Offer 20% Hike Waived) */}
+                    <div className="relative rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 pt-3 pb-2 text-white shadow-inner">
+                      <PriceBoxSnowTrim />
+                      {!winterOffer.expired && (
+                        <div className="text-xs sm:text-sm font-extrabold text-cyan-100/90 line-through decoration-white/80 decoration-2 leading-none">
+                          {calcHikedInr(feePlans.planARows[3]?.fee || '₹5,888')}
+                        </div>
+                      )}
+                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a] leading-tight">
+                        {showFee(feePlans.planARows[3]?.fee || '₹5,888')}
                       </div>
+                      {!winterOffer.expired && (
+                        <div className="mx-auto my-1 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-sm backdrop-blur-xs">
+                          ❄️ Winter Offer: {winterOffer.pillLabel}
+                        </div>
+                      )}
                       <div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">
                         {feePlans.planARows[3]?.pkg || '24 CLASSES'} · {feePlans.planARows[3]?.duration || '2 MONTHS'}
                       </div>
                       <div className="text-[9px] font-bold text-cyan-100/90 mt-0.5">
-                        1-Month from {feePlans.planARows[0]?.fee || '₹2,666'} (8 Classes)
+                        1-Month from {showFee(feePlans.planARows[0]?.fee || '₹2,666')} (8 Classes)
                       </div>
                     </div>
 
@@ -954,16 +1076,27 @@ export function HomeScreen({
                       <img src={shipNavigatorImg} alt="Navigator Ship Semi-Private Swimming" className="aspect-[16/9] w-full object-cover" />
                     </div>
 
-                    {/* Aqua Crystal Price Box (24 Classes First) */}
-                    <div className="rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-2 text-white shadow-inner">
-                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a]">
-                        ₹8,888
+                    {/* Aqua Crystal Price Box (24 Classes First + Winter Offer 20% Hike Waived) */}
+                    <div className="relative rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 pt-3 pb-2 text-white shadow-inner">
+                      <PriceBoxSnowTrim />
+                      {!winterOffer.expired && (
+                        <div className="text-xs sm:text-sm font-extrabold text-cyan-100/90 line-through decoration-white/80 decoration-2 leading-none">
+                          {calcHikedInr('₹8,888')}
+                        </div>
+                      )}
+                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a] leading-tight">
+                        {showFee('₹8,888')}
                       </div>
+                      {!winterOffer.expired && (
+                        <div className="mx-auto my-1 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-sm backdrop-blur-xs">
+                          ❄️ Winter Offer: {winterOffer.pillLabel}
+                        </div>
+                      )}
                       <div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">
                         24 CLASSES · 2 MONTHS (3 STUDENTS)
                       </div>
                       <div className="text-[9px] font-bold text-cyan-100/90 mt-0.5">
-                        2 Students ₹9,444 · 8 Classes from ₹3,999
+                        2 Students {showFee('₹9,444')} · 8 Classes from {showFee('₹3,999')}
                       </div>
                     </div>
 
@@ -1013,13 +1146,24 @@ export function HomeScreen({
                       <img src={shipCaptainImg} alt="Captain Ship Private 1-on-1 Coaching" className="aspect-[16/9] w-full object-cover" />
                     </div>
 
-                    {/* Aqua Crystal Price Box */}
-                    <div className="rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 py-2 text-white shadow-inner">
-                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a]">
-                        {feePlans.planCRows[0]?.advanceTotal || '₹7,000'}
+                    {/* Aqua Crystal Price Box (+ Winter Offer 20% Hike Waived) */}
+                    <div className="relative rounded-xl border-2 border-[#0e7490] bg-gradient-to-b from-[#38bdf8] to-[#0284c7] px-3 pt-3 pb-2 text-white shadow-inner">
+                      <PriceBoxSnowTrim />
+                      {!winterOffer.expired && (
+                        <div className="text-xs sm:text-sm font-extrabold text-cyan-100/90 line-through decoration-white/80 decoration-2 leading-none">
+                          {calcHikedInr(feePlans.planCRows[0]?.advanceTotal || '₹7,000')}
+                        </div>
+                      )}
+                      <div className="text-2xl sm:text-3xl font-black tracking-tight drop-shadow-[0_2px_0_#06214a] leading-tight">
+                        {showFee(feePlans.planCRows[0]?.advanceTotal || '₹7,000')}
                       </div>
+                      {!winterOffer.expired && (
+                        <div className="mx-auto my-1 inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/25 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-sm backdrop-blur-xs">
+                          ❄️ Winter Offer: {winterOffer.pillLabel}
+                        </div>
+                      )}
                       <div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">
-                        30% OFF ADVANCE · REGULAR {feePlans.planCRows[0]?.regularTotal || '₹10,000'}
+                        30% OFF ADVANCE · REGULAR {showFee(feePlans.planCRows[0]?.regularTotal || '₹10,000')}
                       </div>
                       <div className="text-[9px] font-bold text-cyan-100/90 mt-0.5">
                         8 Classes · 1 Month (up to 24 Classes)
@@ -1437,6 +1581,20 @@ export function HomeScreen({
                 </div>
               </div>
 
+              {/* Winter Offer / +20% Feb 2027 Fee Hike Notice Strip */}
+              <div className="rounded-xl border border-cyan-300 bg-gradient-to-r from-sky-50 via-cyan-50 to-sky-50 px-3.5 py-2.5 text-center text-[11px] sm:text-xs font-black text-[#06214a] shadow-sm">
+                {winterOffer.expired ? (
+                  <span>📈 Feb 2027 Fee Revision Active (+20% hike applied to all packages below).</span>
+                ) : (
+                  <span>
+                    ❄️ <strong>Winter Offer:</strong> 20% fee hike (crossed out) is <strong>waived until Feb 1, 2027</strong> · Ends in{' '}
+                    <span className="inline-block rounded-full bg-[#06214a] px-2 py-0.5 text-[10px] text-cyan-200">
+                      {winterOffer.bannerLabel}
+                    </span>
+                  </span>
+                )}
+              </div>
+
               {/* ── PLAN A – GROUP (CREW SHIP) ── */}
               {(selectedFeePlan === 'all' || selectedFeePlan === 'A') && (
               <div className="overflow-hidden rounded-2xl border-2 border-[#0b3b75] shadow-md">
@@ -1485,7 +1643,12 @@ export function HomeScreen({
                           <div className="mt-0.5 text-[11px] font-bold text-slate-500">{row.duration} · Per Student</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-lg font-black text-sky-700 leading-none">{row.fee}</div>
+                          {!winterOffer.expired && (
+                            <div className="text-[10px] font-bold text-slate-400 line-through">
+                              {calcHikedInr(row.fee)}
+                            </div>
+                          )}
+                          <div className="text-lg font-black text-sky-700 leading-none">{showFee(row.fee)}</div>
                         </div>
                       </div>
                     );
@@ -1522,7 +1685,8 @@ export function HomeScreen({
                         <tr className="bg-[#0a336e] text-white text-[11px] uppercase tracking-wider">
                           <th className="px-3 py-2.5">Package</th>
                           <th className="px-3 py-2.5 text-center">Duration</th>
-                          <th className="px-3 py-2.5 text-right">Fee / Student (₹)</th>
+                          {!winterOffer.expired && <th className="px-3 py-2.5 text-right">Feb 2027 (+20%)</th>}
+                          <th className="px-3 py-2.5 text-right">{winterOffer.expired ? 'New Fee (₹)' : 'Winter Offer (₹)'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-sky-100 font-bold text-[#06214a]">
@@ -1530,7 +1694,10 @@ export function HomeScreen({
                           <tr key={`${row.pkg}-${row.duration}`} className="odd:bg-white even:bg-sky-50/70">
                             <td className="px-3 py-2.5 font-black">{row.pkg}</td>
                             <td className="px-3 py-2.5 text-center text-slate-600">{row.duration}</td>
-                            <td className="px-3 py-2.5 text-right font-black text-sky-700 text-sm">{row.fee}</td>
+                            {!winterOffer.expired && (
+                              <td className="px-3 py-2.5 text-right text-slate-400 line-through">{calcHikedInr(row.fee)}</td>
+                            )}
+                            <td className="px-3 py-2.5 text-right font-black text-sky-700 text-sm">{showFee(row.fee)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1590,19 +1757,23 @@ export function HomeScreen({
                       <div className="grid grid-cols-2 gap-2 p-2.5">
                         <div className="rounded-lg bg-cyan-50 border border-cyan-200 p-2 text-center ring-1 ring-cyan-300">
                           <div className="text-[10px] font-black uppercase text-cyan-800">24 Cls · 2 Mo</div>
-                          <div className="text-base font-black text-cyan-900">{r.fee24}</div>
+                          {!winterOffer.expired && <div className="text-[10px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee24)}</div>}
+                          <div className="text-base font-black text-cyan-900">{showFee(r.fee24)}</div>
                         </div>
                         <div className="rounded-lg bg-teal-50 border border-teal-200 p-2 text-center">
                           <div className="text-[10px] font-black uppercase text-teal-800">16 Cls · 2 Mo</div>
-                          <div className="text-base font-black text-teal-900">{r.fee16}</div>
+                          {!winterOffer.expired && <div className="text-[10px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee16)}</div>}
+                          <div className="text-base font-black text-teal-900">{showFee(r.fee16)}</div>
                         </div>
                         <div className="rounded-lg bg-slate-50 border border-slate-200 p-2 text-center">
                           <div className="text-[10px] font-black uppercase text-slate-600">12 Cls · 1 Mo</div>
-                          <div className="text-sm font-black text-teal-800">{r.fee12}</div>
+                          {!winterOffer.expired && <div className="text-[10px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee12)}</div>}
+                          <div className="text-sm font-black text-teal-800">{showFee(r.fee12)}</div>
                         </div>
                         <div className="rounded-lg bg-slate-50 border border-slate-200 p-2 text-center">
                           <div className="text-[10px] font-black uppercase text-slate-600">8 Cls · 1 Mo</div>
-                          <div className="text-sm font-black text-teal-800">{r.fee8}</div>
+                          {!winterOffer.expired && <div className="text-[10px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee8)}</div>}
+                          <div className="text-sm font-black text-teal-800">{showFee(r.fee8)}</div>
                         </div>
                       </div>
                     </div>
@@ -1650,8 +1821,14 @@ export function HomeScreen({
                           {feePlans.planBRows.map((r) => (
                             <tr key={r.students}>
                               <td className="px-2.5 py-2 font-black">{r.students}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-teal-700 text-sm">{r.fee8}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-teal-900 text-sm">{r.fee16}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-teal-700 text-sm">
+                                {!winterOffer.expired && <span className="block text-[9px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee8)}</span>}
+                                {showFee(r.fee8)}
+                              </td>
+                              <td className="px-2.5 py-2 text-right font-black text-teal-900 text-sm">
+                                {!winterOffer.expired && <span className="block text-[9px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee16)}</span>}
+                                {showFee(r.fee16)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -1674,8 +1851,14 @@ export function HomeScreen({
                           {feePlans.planBRows.map((r) => (
                             <tr key={r.students}>
                               <td className="px-2.5 py-2 font-black">{r.students}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-cyan-700 text-sm">{r.fee12}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-cyan-900 text-sm">{r.fee24}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-cyan-700 text-sm">
+                                {!winterOffer.expired && <span className="block text-[9px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee12)}</span>}
+                                {showFee(r.fee12)}
+                              </td>
+                              <td className="px-2.5 py-2 text-right font-black text-cyan-900 text-sm">
+                                {!winterOffer.expired && <span className="block text-[9px] font-bold text-slate-400 line-through">{calcHikedInr(r.fee24)}</span>}
+                                {showFee(r.fee24)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -1741,11 +1924,16 @@ export function HomeScreen({
                       <div className="flex items-end justify-between rounded-lg bg-gradient-to-r from-cyan-50 to-sky-50 px-3 py-2 border border-sky-100">
                         <div>
                           <div className="text-[9px] font-bold uppercase text-slate-500">Regular</div>
-                          <div className="text-xs font-bold text-slate-400 line-through">{r.regularTotal}</div>
+                          <div className="text-xs font-bold text-slate-400 line-through">{showFee(r.regularTotal)}</div>
                         </div>
                         <div className="text-right">
-                          <div className="text-[9px] font-black uppercase text-sky-700">Advance (30% Off)</div>
-                          <div className="text-lg font-black text-[#06214a] leading-none">{r.advanceTotal}</div>
+                          <div className="text-[9px] font-black uppercase text-sky-700">
+                            Advance (30% Off){!winterOffer.expired ? ' · Winter Offer' : ''}
+                          </div>
+                          {!winterOffer.expired && (
+                            <div className="text-[10px] font-bold text-slate-400 line-through">{calcHikedInr(r.advanceTotal)}</div>
+                          )}
+                          <div className="text-lg font-black text-[#06214a] leading-none">{showFee(r.advanceTotal)}</div>
                         </div>
                       </div>
                     </div>
@@ -1780,7 +1968,10 @@ export function HomeScreen({
                             <tr key={`${r.pkg}-${r.duration}`}>
                               <td className="px-2.5 py-2 font-black">{r.pkg}</td>
                               <td className="px-2.5 py-2 text-center text-slate-600">{r.duration}</td>
-                              <td className="px-2.5 py-2 text-right font-black text-sky-700 text-sm">{r.regularTotal}</td>
+                              <td className="px-2.5 py-2 text-right font-black text-sky-700 text-sm">
+                                {!winterOffer.expired && <span className="block text-[9px] font-bold text-slate-400 line-through">{calcHikedInr(r.regularTotal)}</span>}
+                                {showFee(r.regularTotal)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
@@ -1812,9 +2003,12 @@ export function HomeScreen({
                                 {r.pkg}
                                 <span className="block text-[9px] font-bold text-slate-500">{r.duration}</span>
                               </td>
-                              <td className="px-2 py-2 text-center text-slate-400 line-through">{r.regularTotal}</td>
-                              <td className="px-2 py-2 text-center text-emerald-700">-{r.discount}</td>
-                              <td className="px-2 py-2 text-right font-black text-sky-800 text-sm">{r.advanceTotal}</td>
+                              <td className="px-2 py-2 text-center text-slate-400 line-through">{showFee(r.regularTotal)}</td>
+                              <td className="px-2 py-2 text-center text-emerald-700">-{winterOffer.expired ? calcHikedInr(r.discount) : r.discount}</td>
+                              <td className="px-2 py-2 text-right font-black text-sky-800 text-sm">
+                                {!winterOffer.expired && <span className="block text-[9px] font-bold text-slate-400 line-through">{calcHikedInr(r.advanceTotal)}</span>}
+                                {showFee(r.advanceTotal)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
